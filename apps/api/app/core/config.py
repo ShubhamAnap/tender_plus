@@ -41,9 +41,9 @@ class Settings(BaseSettings):
     claude_model: str = "claude-sonnet-5-5"
     claude_fast_model: str = "claude-haiku-5-5"
     apify_token: str = ""
-    app_url: str = "http://localhost:3000"
+    app_url: str = "http://localhost:3200"
     api_url: str = "http://localhost:8000"
-    cors_origins: str = "http://localhost:3000,http://localhost:3100"
+    cors_origins: str = "http://localhost:3200,http://localhost:3210"
 
     access_token_minutes: int = 15
     refresh_token_days: int = 7

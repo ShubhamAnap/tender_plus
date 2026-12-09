@@ -7,15 +7,14 @@ import type { components } from "./schema";
 export type Schemas = components["schemas"];
 export type TenderListItem = Schemas["TenderListItem"];
 export type TenderDetail = Schemas["TenderDetail"];
-export type TenderFilters = Schemas["TenderFilters"];
 export type Facets = Schemas["Facets"];
 export type UserOut = Schemas["UserOut"];
 export type UserMini = Schemas["UserMini"];
 export type TokenOut = Schemas["TokenOut"];
 export type TrackingOut = Schemas["TrackingOut"];
 export type TrackingCard = Schemas["TrackingCard"];
-export type ProfileOut = Schemas["ProfileOut"];
-export type ProfileCreate = Schemas["ProfileCreate"];
+export type ProfileOut = Required<Schemas["ProfileOut"]>;
+export type ProfileCreate = Required<Schemas["ProfileCreate"]>;
 export type PreviewOut = Schemas["PreviewOut"];
 export type AlertLogOut = Schemas["AlertLogOut"];
 export type ResultSummary = Schemas["ResultSummary"];
@@ -38,6 +37,9 @@ export type AuditOut = Schemas["AuditOut"];
 export type SimilarTender = Schemas["SimilarTender"];
 export type SettingOut = Schemas["SettingOut"];
 export type SelectorTestOut = Schemas["SelectorTestOut"];
+export type CompareOut = Schemas["CompareOut"];
+export type AskOut = Schemas["AskOut"];
+export type ShareIn = Schemas["ShareIn"];
 
 export interface Page<T> {
   items: T[];

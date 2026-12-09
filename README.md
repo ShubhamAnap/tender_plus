@@ -21,7 +21,7 @@ The master plan is [TENDERPULSE_MASTER_PLAN.md](TENDERPULSE_MASTER_PLAN.md) (see
 | S3 (SeaweedFS, docker) | 9000 | MinIO images are no longer public |
 | Mailpit SMTP / UI | 1025 / **http://localhost:8025** | all dev e-mails land here |
 | API (FastAPI) | **http://localhost:8000** | docs at `/docs` |
-| Web (Next.js) | **http://localhost:3000** | use `-p 3100` if 3000 is busy |
+| Web (Next.js) | **http://localhost:3200** | 3000/3100 are used by another local project |
 
 ## First run (PowerShell, from the repo root)
 
@@ -36,11 +36,11 @@ py -3.12 -m venv .venv
 pip install -r requirements.txt
 alembic upgrade head
 python -m seed.demo                     # loads DEMO data (safe to re-run; it wipes old demo rows first)
-uvicorn app.main:app --reload --port 8000
+uvicorn app.main:app --reload --port 8000 --timeout-keep-alive 75
 
 # --- Web (terminal 2, repo root) ---
 pnpm install
-pnpm --filter web dev                   # http://localhost:3000
+pnpm --filter web dev                   # http://localhost:3200
 ```
 
 Demo logins (password for all: `Demo@12345`):
@@ -65,7 +65,7 @@ celery -A app.workers.celery_app beat -l info
 # API (uses the tenderpulse_test database in the docker Postgres)
 cd apps/api; .\.venv\Scripts\Activate.ps1; pytest -q
 
-# Web e2e (starts its own web server on :3100; the API must be running on :8000 with demo data)
+# Web e2e (starts its own web server on :3210; the API must be running on :8000 with demo data)
 pnpm --filter web exec playwright install chromium   # first time only
 pnpm --filter web e2e
 ```

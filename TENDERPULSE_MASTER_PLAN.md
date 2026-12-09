@@ -330,7 +330,7 @@ TZ=Asia/Kolkata
 Dev start on Windows (PowerShell):
 ```
 docker compose up -d
-cd apps/api; python -m venv .venv; .venv\Scripts\activate; pip install -r requirements.txt; alembic upgrade head; python -m seed.demo; uvicorn app.main:app --reload
+cd apps/api; python -m venv .venv; .venv\Scripts\activate; pip install -r requirements.txt; alembic upgrade head; python -m seed.demo; uvicorn app.main:app --reload --port 8000 --timeout-keep-alive 75
 pnpm install; pnpm --filter web dev
 celery -A app.workers.celery_app worker -l info -P solo   # Windows needs -P solo
 celery -A app.workers.celery_app beat -l info
@@ -482,4 +482,5 @@ Referenced as **[A1]…[A21]** in the phase checklists. Alerts are e-mail + in-a
 - 2026-12-09: Internal tool for Enertech first; CAPTCHA pages via a human queue + paid feeds; web first (PWA), then Expo mobile; stack as in section 4.
 - 2026-12-09: Docker ports on this machine: Postgres **5434**, Redis **6380** (5432/5433/6379 already used locally). MinIO images are no longer public → S3-compatible **SeaweedFS** in docker-compose (same `S3_*` env vars).
 - 2026-12-09: Added the Tender247/TenderTiger addendum (§18, [A1]–[A21]) to the phases. WhatsApp kept as an **optional, non-blocking** channel (§7.11) — it never blocks e-mail/in-app alerts or any other process.
+- 2026-12-09: Web dev server on **3200** (e2e on **3210**) — ports 3000/3100 are used by another local project. `APP_URL`/`CORS_ORIGINS` updated to match.
 - 2026-12-09: Demo competitors use fictional company names (no real company is shown with invented prices/wins); demo buyers are real public bodies and every demo row is `is_demo = true`.
