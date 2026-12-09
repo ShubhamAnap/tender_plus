@@ -65,6 +65,10 @@ class TenderListItem(BaseModel):
     results_count: int = 0
     tracking_id: uuid.UUID | None = None
     tracked_stage: str | None = None
+    tender_type: str = "open"
+    startup_exempt: bool = False
+    surety_bond_allowed: bool = False
+    is_favourite: bool = False
     source_url: str
     last_verified_at: datetime | None
     is_demo: bool
@@ -170,6 +174,16 @@ class TrackingCard(TrackingOut):
     tender: TenderListItem
 
 
+class ShareIn(BaseModel):
+    to: list[str] = Field(min_length=1, max_length=20)
+    message: str | None = Field(default=None, max_length=2000)
+
+
+class AssignIn(BaseModel):
+    user_id: uuid.UUID
+    note: str | None = Field(default=None, max_length=2000)
+
+
 class TrackIn(BaseModel):
     stage: Stage = "identified"
     owner_user_id: uuid.UUID | None = None
@@ -261,6 +275,7 @@ class Facets(BaseModel):
     state: list[FacetBucket]
     category: list[FacetBucket]
     status: list[FacetBucket]
+    tender_type: list[FacetBucket] = []
 
 
 class TenderFilters(BaseModel):
@@ -291,3 +306,9 @@ class TenderFilters(BaseModel):
     has_results: bool | None = None
     min_days_to_deadline: int | None = None
     demo: bool | None = None
+    # Addendum A7 / A8
+    tab: Literal["all", "fresh", "live", "archive", "favourite"] = "all"
+    gem: bool | None = None
+    tender_type: list[str] = Field(default_factory=list)
+    startup_exempt: bool | None = None
+    surety_bond: bool | None = None

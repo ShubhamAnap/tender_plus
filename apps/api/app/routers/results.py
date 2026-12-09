@@ -69,8 +69,27 @@ def _filtered(
     frm: date | None,
     to: date | None,
     we_bid: bool | None,
+    category: list[str] | None = None,
+    outcome: str | None = None,
+    min_value: float | None = None,
+    max_value: float | None = None,
 ) -> tuple[Any, Any]:
     stmt, date_expr = _summary_stmt(org_id)
+    if category:
+        stmt = stmt.where(Tender.category.in_(category))
+    if min_value is not None:
+        stmt = stmt.where(Tender.tender_value >= min_value)
+    if max_value is not None:
+        stmt = stmt.where(Tender.tender_value <= max_value)
+    if outcome in ("won", "lost", "disqualified"):
+        # Outcome is relative to the chosen bidder, or to Enertech when no bidder is selected.
+        who = BidResult.bidder_id == bidder if bidder else BidResult.bidder_id.in_(select(Bidder.id).where(Bidder.is_us.is_(True)))
+        cond = {
+            "won": BidResult.is_winner.is_(True),
+            "lost": (BidResult.is_winner.is_(False)) & (BidResult.technical_status != "disqualified"),
+            "disqualified": BidResult.technical_status == "disqualified",
+        }[outcome]
+        stmt = stmt.where(exists().where(BidResult.tender_id == Tender.id, who, cond))
     if q:
         stmt = stmt.where(or_(Tender.title.ilike(f"%{q}%"), Tender.ref_no.ilike(f"%{q}%"), Tender.product_tags.any(q)))
     if bidder:
@@ -118,11 +137,16 @@ def list_results(
     from_: Annotated[date | None, Query(alias="from")] = None,
     to: date | None = None,
     we_bid: bool | None = None,
+    category: Annotated[list[str] | None, Query()] = None,
+    outcome: str | None = None,
+    min_value: float | None = None,
+    max_value: float | None = None,
     sort: str = "date",
     page: Annotated[int, Query(ge=1)] = 1,
     page_size: Annotated[int, Query(ge=1, le=500)] = 50,
 ) -> dict[str, Any]:
-    stmt, date_expr = _filtered(user.org_id, q, bidder, buyer, _split(state), _split(portal), from_, to, we_bid)
+    stmt, date_expr = _filtered(user.org_id, q, bidder, buyer, _split(state), _split(portal), from_, to, we_bid,
+                                _split(category), outcome, min_value, max_value)
     total = db.scalar(select(func.count()).select_from(stmt.subquery())) or 0
     order = {
         "date": date_expr.desc().nulls_last(),
@@ -148,8 +172,13 @@ def export_results(
     from_: Annotated[date | None, Query(alias="from")] = None,
     to: date | None = None,
     we_bid: bool | None = None,
+    category: Annotated[list[str] | None, Query()] = None,
+    outcome: str | None = None,
+    min_value: float | None = None,
+    max_value: float | None = None,
 ) -> Response:
-    stmt, date_expr = _filtered(user.org_id, q, bidder, buyer, _split(state), _split(portal), from_, to, we_bid)
+    stmt, date_expr = _filtered(user.org_id, q, bidder, buyer, _split(state), _split(portal), from_, to, we_bid,
+                                _split(category), outcome, min_value, max_value)
     rows = [_row(r) for r in db.execute(stmt.order_by(date_expr.desc().nulls_last()).limit(20000)).all()]
     cols = [
         Column("tender_title", "Tender", 60), Column("ref_no", "Ref no", 22), Column("buyer", "Buyer", 34),

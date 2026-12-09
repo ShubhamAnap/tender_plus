@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import uuid
 from collections import Counter, defaultdict
-from datetime import datetime
+from datetime import date, datetime
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Query, Request
@@ -15,6 +15,10 @@ from app.core.errors import ApiError, not_found
 from app.models import Bidder, BidResult, ExtractedFields, Tender
 from app.schemas.common import Page
 from app.schemas.misc import (
+    CompareBidder,
+    CompareEntry,
+    CompareOut,
+    CompareTender,
     CompetitorListItem,
     CompetitorProfile,
     CompetitorRecentResult,
@@ -72,6 +76,95 @@ def list_competitors(
     total = db.scalar(select(func.count()).select_from(stmt.subquery())) or 0
     rows = db.execute(stmt.order_by(SORTS.get(sort, SORTS["wins"]), Bidder.name).offset((page - 1) * page_size).limit(page_size)).all()
     return {"items": [_item(r) for r in rows], "total": total, "page": page, "page_size": page_size}
+
+
+@router.get("/compare", response_model=CompareOut)
+def compare(
+    user: CurrentUser,
+    db: DB,
+    ids: Annotated[list[str], Query()],
+    state: Annotated[list[str] | None, Query()] = None,
+    buyer: uuid.UUID | None = None,
+    from_: Annotated[date | None, Query(alias="from")] = None,
+    to: date | None = None,
+    min_value: float | None = None,
+    max_value: float | None = None,
+) -> CompareOut:
+    """Addendum A17: compare 2–3 bidders side by side (won/lost/disqualified, prices, common tenders)."""
+    id_list = []
+    for v in ids:
+        for x in v.split(","):
+            try:
+                id_list.append(uuid.UUID(x))
+            except ValueError:
+                pass
+    id_list = list(dict.fromkeys(id_list))
+    if not 2 <= len(id_list) <= 3:
+        raise ApiError(422, "Pick 2 or 3 bidders to compare", "validation_error")
+    bidders = {b.id: b for b in db.scalars(select(Bidder).where(Bidder.id.in_(id_list), Bidder.org_id == user.org_id))}
+    if len(bidders) != len(id_list):
+        raise not_found("Competitor")
+    rd = result_date_expr()
+    conds: list[Any] = [BidResult.bidder_id.in_(id_list)]
+    states = [x for s_ in (state or []) for x in s_.split(",") if x]
+    if states:
+        conds.append(Tender.state.in_(states))
+    if buyer:
+        conds.append(Tender.buyer_id == buyer)
+    if from_:
+        conds.append(rd >= datetime.combine(from_, datetime.min.time(), tzinfo=IST))
+    if to:
+        conds.append(rd < datetime.combine(to, datetime.max.time(), tzinfo=IST))
+    if min_value is not None:
+        conds.append(Tender.tender_value >= min_value)
+    if max_value is not None:
+        conds.append(Tender.tender_value <= max_value)
+    rows = db.execute(select(BidResult, Tender, rd.label("rd")).join(Tender, Tender.id == BidResult.tender_id).where(*conds)).all()
+
+    stats: dict[uuid.UUID, dict[str, Any]] = {i: {"participated": 0, "won": 0, "lost": 0, "disqualified": 0, "won_value": 0.0, "discounts": [], "ranks": [], "states": Counter()} for i in id_list}
+    per_tender: dict[uuid.UUID, dict[uuid.UUID, BidResult]] = defaultdict(dict)
+    tenders: dict[uuid.UUID, tuple[Tender, Any]] = {}
+    for br, t, d in rows:
+        st = stats[br.bidder_id]
+        st["participated"] += 1
+        if br.technical_status == "disqualified":
+            st["disqualified"] += 1
+        elif br.is_winner:
+            st["won"] += 1
+            st["won_value"] += float(br.awarded_value or br.quoted_price or 0)
+        else:
+            st["lost"] += 1
+        if br.rank:
+            st["ranks"].append(br.rank)
+        if t.tender_value and br.quoted_price:
+            st["discounts"].append((float(t.tender_value) - float(br.quoted_price)) / float(t.tender_value) * 100)
+        if t.state:
+            st["states"][t.state] += 1
+        per_tender[t.id][br.bidder_id] = br
+        tenders[t.id] = (t, d)
+    out_bidders = []
+    for i in id_list:
+        st = stats[i]
+        out_bidders.append(CompareBidder(
+            id=i, name=bidders[i].name, is_us=bidders[i].is_us, participated=st["participated"], won=st["won"], lost=st["lost"],
+            disqualified=st["disqualified"], win_rate=(st["won"] / st["participated"]) if st["participated"] else 0.0,
+            won_value=st["won_value"], avg_discount_pct=round(sum(st["discounts"]) / len(st["discounts"]), 2) if st["discounts"] else None,
+            avg_rank=round(sum(st["ranks"]) / len(st["ranks"]), 2) if st["ranks"] else None,
+            top_states=[Point(label=k, value=v) for k, v in st["states"].most_common(5)],
+        ))
+    common = []
+    for tid, by in per_tender.items():
+        if len(by) < 2:
+            continue
+        t, d = tenders[tid]
+        common.append(CompareTender(
+            tender_id=t.id, tender_title=t.title, buyer=t.buyer.name if t.buyer else None, state=t.state, date=d,
+            tender_value=float(t.tender_value) if t.tender_value else None,
+            entries=[CompareEntry(bidder_id=b, rank=r.rank, quoted_price=float(r.quoted_price) if r.quoted_price else None,
+                                  is_winner=r.is_winner, technical_status=r.technical_status) for b, r in by.items()],
+        ))
+    common.sort(key=lambda c: c.date or IST_MIN, reverse=True)
+    return CompareOut(bidders=out_bidders, common=common[:100], common_count=len(common))
 
 
 @router.get("/merge-suggestions", response_model=list[MergeSuggestion])

@@ -16,6 +16,7 @@ from app.routers import (
     auth,
     competitors,
     misc,
+    reports,
     results,
     results_queue,
     settings,
@@ -42,7 +43,7 @@ app.add_middleware(
     expose_headers=["Content-Disposition"],
 )
 
-for r in (auth, users, tenders, tracking, alerts, results, competitors, analytics, results_queue, sources, settings, misc):
+for r in (auth, users, tenders, tracking, alerts, results, competitors, analytics, results_queue, sources, settings, reports, misc):
     app.include_router(r.router)
 
 

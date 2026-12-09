@@ -18,6 +18,7 @@ from app.models.models import (
     Tender,
     TenderDocument,
     TenderDuplicate,
+    TenderFavourite,
     TenderNote,
     User,
 )
@@ -42,6 +43,7 @@ __all__ = [
     "Tender",
     "TenderDocument",
     "TenderDuplicate",
+    "TenderFavourite",
     "TenderNote",
     "User",
 ]

@@ -12,7 +12,8 @@ from app.schemas.tenders import TenderListItem
 # ---------------------------------------------------------------- alerts
 
 Frequency = Literal["instant", "hourly", "daily_digest", "weekly"]
-Channel = Literal["email", "whatsapp", "push", "in_app"]
+# WhatsApp is optional and non-blocking (plan §7.11): if not configured it is skipped, failures never block other channels.
+Channel = Literal["email", "in_app", "push", "whatsapp"]
 
 
 class ProfileBase(BaseModel):
@@ -215,6 +216,58 @@ class CompetitorProfile(BaseModel):
     categories: list[Point]
     price_history: list[PriceHistoryPoint]
     recent: list[CompetitorRecentResult]
+
+
+class CompareBidder(BaseModel):
+    id: uuid.UUID
+    name: str
+    is_us: bool
+    participated: int
+    won: int
+    lost: int
+    disqualified: int
+    win_rate: float
+    won_value: float
+    avg_discount_pct: float | None
+    avg_rank: float | None
+    top_states: list[Point]
+
+
+class CompareEntry(BaseModel):
+    bidder_id: uuid.UUID
+    rank: int | None
+    quoted_price: float | None
+    is_winner: bool
+    technical_status: str
+
+
+class CompareTender(BaseModel):
+    tender_id: uuid.UUID
+    tender_title: str
+    buyer: str | None
+    state: str | None
+    date: datetime | None
+    tender_value: float | None
+    entries: list[CompareEntry]
+
+
+class CompareOut(BaseModel):
+    bidders: list[CompareBidder]
+    common: list[CompareTender]
+    common_count: int
+
+
+class AskIn(BaseModel):
+    question: str = Field(min_length=2, max_length=1000)
+
+
+class AskOut(BaseModel):
+    answer: str
+    interpreted: dict[str, Any]
+    tenders: list[TenderListItem]
+    total: int
+    mode: str  # "demo-rules" (Phase 0) | "claude" (Phase 3)
+    explore_url: str
 
 
 class MergeIn(BaseModel):

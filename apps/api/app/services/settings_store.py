@@ -33,6 +33,9 @@ DEFAULTS: dict[str, dict[str, Any]] = {
         "mail_from": "",
         "anthropic_api_key": "",
         "apify_token": "",
+        "whatsapp_provider": "",  # optional, non-blocking channel (plan §7.11)
+        "whatsapp_api_key": "",
+        "whatsapp_sender": "",
         "webhook_url": "",
     },
     "data_export": {
@@ -43,7 +46,7 @@ DEFAULTS: dict[str, dict[str, Any]] = {
     },
 }
 
-SECRET_FIELDS = {"integrations": {"smtp_password", "anthropic_api_key", "apify_token"}}
+SECRET_FIELDS = {"integrations": {"smtp_password", "anthropic_api_key", "apify_token", "whatsapp_api_key"}}
 
 
 def _row(db: Session, org_id: uuid.UUID, key: str) -> AppSetting | None:

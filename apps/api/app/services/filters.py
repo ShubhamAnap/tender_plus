@@ -10,7 +10,16 @@ from sqlalchemy import Select, and_, false, func, not_, or_, select
 from sqlalchemy.orm import Session
 
 from app.core.config import IST
-from app.models import BidResult, BidTracking, Corrigendum, KeywordProfile, SourcePortal, Tender, TenderDocument
+from app.models import (
+    BidResult,
+    BidTracking,
+    Corrigendum,
+    KeywordProfile,
+    SourcePortal,
+    Tender,
+    TenderDocument,
+    TenderFavourite,
+)
 from app.schemas.tenders import BuyerMini, PortalMini, TenderFilters, TenderListItem
 
 SORTS = {
@@ -50,10 +59,38 @@ def keywords_condition(keywords: list[str], mode: str) -> Any | None:
     return and_(*conds) if mode == "all" else or_(*conds)
 
 
-def tender_conditions(f: TenderFilters, org_id: uuid.UUID, skip: str | None = None) -> list[Any]:
+def tender_conditions(
+    f: TenderFilters, org_id: uuid.UUID, skip: str | None = None, user_id: uuid.UUID | None = None
+) -> list[Any]:
     """Return SQL conditions for the filters. `skip` drops one dimension (used for facet counts)."""
     now = datetime.now(IST)
     c: list[Any] = [Tender.org_id == org_id]
+    # Addendum A8: list tabs
+    if f.tab == "fresh":
+        c.append(Tender.published_at >= now - timedelta(hours=24))
+    elif f.tab == "live":
+        c.append(and_(Tender.status == "open", Tender.bid_end_at >= now))
+    elif f.tab == "archive":
+        c.append(or_(Tender.status != "open", Tender.bid_end_at < now))
+    elif f.tab == "favourite":
+        c.append(
+            select(TenderFavourite.id)
+            .where(TenderFavourite.tender_id == Tender.id, TenderFavourite.user_id == user_id)
+            .correlate_except(TenderFavourite)
+            .exists()
+            if user_id
+            else false()
+        )
+    # Addendum A7
+    if f.gem is not None:
+        gem_ids = select(SourcePortal.id).where(SourcePortal.family == "gem")
+        c.append(Tender.portal_id.in_(gem_ids) if f.gem else Tender.portal_id.not_in(gem_ids))
+    if f.tender_type and skip != "tender_type":
+        c.append(Tender.tender_type.in_(f.tender_type))
+    if f.startup_exempt is not None:
+        c.append(Tender.startup_exempt.is_(f.startup_exempt))
+    if f.surety_bond is not None:
+        c.append(Tender.surety_bond_allowed.is_(f.surety_bond))
     if f.q and f.q.strip():
         q = f.q.strip()
         c.append(
@@ -146,8 +183,16 @@ def _counts() -> tuple[Any, Any, Any]:
     return corr, docs, res
 
 
-def list_statement(conds: list[Any], sort: str | None) -> Select[Any]:
+def list_statement(conds: list[Any], sort: str | None, user_id: uuid.UUID | None = None) -> Select[Any]:
     corr, docs, res = _counts()
+    fav = (
+        select(TenderFavourite.id)
+        .where(TenderFavourite.tender_id == Tender.id, TenderFavourite.user_id == user_id)
+        .correlate_except(TenderFavourite)
+        .exists()
+        if user_id
+        else false()
+    )
     stmt = (
         select(
             Tender,
@@ -156,6 +201,7 @@ def list_statement(conds: list[Any], sort: str | None) -> Select[Any]:
             res.label("res"),
             BidTracking.id.label("tracking_id"),
             BidTracking.stage.label("stage"),
+            fav.label("fav"),
         )
         .outerjoin(BidTracking, BidTracking.tender_id == Tender.id)
         .where(*conds)
@@ -188,6 +234,10 @@ def row_to_item(row: Any) -> TenderListItem:
         results_count=row.res or 0,
         tracking_id=row.tracking_id,
         tracked_stage=row.stage,
+        tender_type=t.tender_type,
+        startup_exempt=t.startup_exempt,
+        surety_bond_allowed=t.surety_bond_allowed,
+        is_favourite=bool(getattr(row, "fav", False)),
         source_url=t.source_url,
         last_verified_at=t.last_verified_at,
         is_demo=t.is_demo,
@@ -201,18 +251,19 @@ def search_tenders(
     sort: str | None = "deadline",
     page: int = 1,
     page_size: int = 50,
+    user_id: uuid.UUID | None = None,
 ) -> tuple[list[TenderListItem], int]:
-    conds = tender_conditions(f, org_id)
+    conds = tender_conditions(f, org_id, user_id=user_id)
     total = db.scalar(select(func.count()).select_from(Tender).where(*conds)) or 0
-    stmt = list_statement(conds, sort).offset((page - 1) * page_size).limit(page_size)
+    stmt = list_statement(conds, sort, user_id).offset((page - 1) * page_size).limit(page_size)
     items = [row_to_item(r) for r in db.execute(stmt)]
     return items, total
 
 
-def items_for_ids(db: Session, ids: list[uuid.UUID]) -> dict[uuid.UUID, TenderListItem]:
+def items_for_ids(db: Session, ids: list[uuid.UUID], user_id: uuid.UUID | None = None) -> dict[uuid.UUID, TenderListItem]:
     if not ids:
         return {}
-    stmt = list_statement([Tender.id.in_(ids)], "deadline")
+    stmt = list_statement([Tender.id.in_(ids)], "deadline", user_id)
     return {r[0].id: row_to_item(r) for r in db.execute(stmt)}
 
 
@@ -233,9 +284,11 @@ def profile_to_filters(p: KeywordProfile | Any) -> TenderFilters:
     )
 
 
-def facet_counts(db: Session, f: TenderFilters, org_id: uuid.UUID) -> dict[str, list[tuple[str, str, int]]]:
+def facet_counts(
+    db: Session, f: TenderFilters, org_id: uuid.UUID, user_id: uuid.UUID | None = None
+) -> dict[str, list[tuple[str, str, int]]]:
     out: dict[str, list[tuple[str, str, int]]] = {}
-    conds = tender_conditions(f, org_id, skip="portal")
+    conds = tender_conditions(f, org_id, skip="portal", user_id=user_id)
     rows = db.execute(
         select(SourcePortal.code, SourcePortal.name, func.count(Tender.id))
         .join(Tender, Tender.portal_id == SourcePortal.id)
@@ -244,15 +297,15 @@ def facet_counts(db: Session, f: TenderFilters, org_id: uuid.UUID) -> dict[str, 
         .order_by(func.count(Tender.id).desc())
     ).all()
     out["portal"] = [(r[0], r[1], r[2]) for r in rows]
-    for dim, col in (("state", Tender.state), ("category", Tender.category), ("status", Tender.status)):
-        conds = tender_conditions(f, org_id, skip=dim)
+    for dim, col in (("state", Tender.state), ("category", Tender.category), ("status", Tender.status), ("tender_type", Tender.tender_type)):
+        conds = tender_conditions(f, org_id, skip=dim, user_id=user_id)
         rows = db.execute(
             select(col, func.count(Tender.id))
             .where(*conds, col.is_not(None))
             .group_by(col)
             .order_by(func.count(Tender.id).desc())
         ).all()
-        out[dim] = [(str(r[0]), str(r[0]).replace("_", " ").title() if dim != "state" else r[0], r[1]) for r in rows]
+        out[dim] = [(str(r[0]), (str(r[0]).upper() if r[0] == "pac" else str(r[0]).replace("_", " ").title()) if dim != "state" else r[0], r[1]) for r in rows]
     return out
 
 

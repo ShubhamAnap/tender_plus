@@ -39,6 +39,7 @@ from app.models import (
     Tender,
     TenderDocument,
     TenderDuplicate,
+    TenderFavourite,
     TenderNote,
     User,
 )
@@ -253,6 +254,9 @@ def make_tenders(db: Session, portals: dict[str, SourcePortal], buyers: dict[str
             location=f"{city}, {state}", state=state, district=district, status=status,
             source_url=f"{portal.base_url}#demo-{ptid}", fetched_at=NOW - timedelta(hours=rng.randint(1, 30)),
             last_verified_at=NOW - timedelta(hours=rng.randint(1, 48)), is_demo=True, **dates,
+            tender_type=rng.choices(["open", "limited", "single", "global", "pac"], weights=[78, 9, 4, 4, 5])[0],
+            startup_exempt=code == "gem" and rng.random() < 0.6 or rng.random() < 0.15,
+            surety_bond_allowed=rng.random() < 0.3,
         )
         score, _ = score_text(title, t.description)
         t.relevance_score = score if relevant else min(score, rng.randint(0, 12))
@@ -568,6 +572,10 @@ def make_crawl_runs(db: Session, portals: dict[str, SourcePortal]) -> None:
 
 def make_misc(db: Session, users: list[User], tracked: list[BidTracking]) -> None:
     admin, manager, analyst = users
+    open_ids = list(db.scalars(select(Tender.id).where(Tender.is_demo.is_(True), Tender.status == "open", Tender.relevance_score >= 60).limit(40)))
+    for u in users:
+        for tid in rng.sample(open_ids, min(6, len(open_ids))):
+            db.add(TenderFavourite(org_id=ORG, user_id=u.id, tender_id=tid, is_demo=True))
     db.add(SavedView(org_id=ORG, user_id=analyst.id, name="UPS closing this week", page="tenders",
                      filters={"q": "UPS", "status": ["open"], "deadline_preset": "7d"}, columns=[], is_default=False, is_demo=True))
     db.add(SavedView(org_id=ORG, user_id=analyst.id, name="High relevance, MSME exempt", page="tenders",

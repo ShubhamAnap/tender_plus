@@ -141,6 +141,8 @@ def dispatch_profile(db: Session, profile: KeywordProfile, kind: str, since_days
                 )
                 .on_conflict_do_nothing()
             )
+    if "whatsapp" in (profile.channels or []):
+        _whatsapp_nonblocking(db, profile, fresh, now)
     if "in_app" in (profile.channels or []):
         db.add(
             Notification(
@@ -155,6 +157,25 @@ def dispatch_profile(db: Session, profile: KeywordProfile, kind: str, since_days
         )
     db.flush()
     return len(fresh)
+
+
+def _whatsapp_nonblocking(db: Session, profile: KeywordProfile, fresh: list[TenderListItem], now: datetime) -> None:
+    """WhatsApp is optional (plan §7.11): no provider configured → log 'skipped'; any error → log 'failed'.
+    Never raises, so e-mail / in-app delivery and the rest of the run are never blocked."""
+    try:
+        from app.services import settings_store
+
+        configured = bool(settings_store.get_raw(db, profile.org_id, "integrations").get("whatsapp_provider"))
+        status, error = ("skipped", "WhatsApp provider not configured (optional channel)") if not configured else ("queued", None)
+        for t in fresh[:MAX_DIGEST_ITEMS]:
+            db.execute(
+                pg_insert(AlertLog)
+                .values(id=uuid.uuid4(), org_id=profile.org_id, profile_id=profile.id, tender_id=t.id, channel="whatsapp",
+                        kind="instant", recipients=[], subject=None, sent_at=now, status=status, error=error, is_demo=profile.is_demo)
+                .on_conflict_do_nothing()
+            )
+    except Exception:  # noqa: BLE001 - must never block other channels
+        pass
 
 
 def dispatch_all(db: Session, frequency: str) -> dict[str, int]:

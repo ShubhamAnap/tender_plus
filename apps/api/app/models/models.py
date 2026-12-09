@@ -131,6 +131,10 @@ class Tender(CommonMixin, Base):
     title: Mapped[str] = mapped_column(Text)
     description: Mapped[str | None] = mapped_column(Text)
     category: Mapped[str] = mapped_column(String(20), default="goods")  # goods|works|services
+    # Addendum A7: open|limited|single|global|pac
+    tender_type: Mapped[str] = mapped_column(String(20), default="open", server_default="open", index=True)
+    startup_exempt: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
+    surety_bond_allowed: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
     product_tags: Mapped[list[str]] = mapped_column(ARRAY(String(80)), default=list)
     tender_value: Mapped[Decimal | None] = mapped_column(Money)
     emd_amount: Mapped[Decimal | None] = mapped_column(Money)
@@ -178,6 +182,16 @@ class Tender(CommonMixin, Base):
     tracking: Mapped[BidTracking | None] = relationship(
         back_populates="tender", cascade="all, delete-orphan", uselist=False
     )
+
+
+class TenderFavourite(CommonMixin, Base):
+    """Addendum A8: per-user starred tenders (Favourite tab)."""
+
+    __tablename__ = "tender_favourite"
+    __table_args__ = (UniqueConstraint("user_id", "tender_id", name="uq_tender_favourite_user_tender"),)
+
+    user_id: Mapped[uuid.UUID] = _uuid_fk("user_account.id")
+    tender_id: Mapped[uuid.UUID] = _uuid_fk("tender.id")
 
 
 class TenderDuplicate(CommonMixin, Base):

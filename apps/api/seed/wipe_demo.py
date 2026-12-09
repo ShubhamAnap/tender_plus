@@ -25,13 +25,14 @@ from app.models import (
     Tender,
     TenderDocument,
     TenderDuplicate,
+    TenderFavourite,
     TenderNote,
     User,
 )
 
 # Children before parents.
 ORDER = [
-    AlertLog, Notification, TenderNote, SavedView, AuditLog, ResultsQueueItem, BidTracking, BidResult, ExtractedFields,
+    AlertLog, Notification, TenderFavourite, TenderNote, SavedView, AuditLog, ResultsQueueItem, BidTracking, BidResult, ExtractedFields,
     Corrigendum, TenderDocument, TenderDuplicate, Tender, KeywordProfile, CrawlRun, Bidder, Organisation, AppSetting, User,
 ]
 
@@ -45,6 +46,7 @@ def wipe(db: Session, reset_portals: bool = True) -> dict[str, int]:
     db.execute(delete(KeywordProfile).where(KeywordProfile.user_id.in_(demo_users)))
     db.execute(delete(SavedView).where(SavedView.user_id.in_(demo_users)))
     db.execute(delete(Notification).where(Notification.user_id.in_(demo_users)))
+    db.execute(delete(TenderFavourite).where(TenderFavourite.user_id.in_(demo_users)))
     for model in ORDER:
         res = db.execute(delete(model).where(model.is_demo.is_(True)))
         counts[model.__tablename__] = res.rowcount or 0

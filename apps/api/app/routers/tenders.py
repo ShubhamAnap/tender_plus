@@ -24,6 +24,7 @@ from app.models import (
     Tender,
     TenderDocument,
     TenderDuplicate,
+    TenderFavourite,
     TenderNote,
     User,
 )
@@ -46,6 +47,8 @@ from app.schemas.tenders import (
     TenderDocumentOut,
     TenderFilters,
     TenderListItem,
+    AssignIn,
+    ShareIn,
     TrackIn,
     TrackingOut,
 )
@@ -89,6 +92,11 @@ def tender_filters(
     has_corrigendum: bool | None = None,
     has_results: bool | None = None,
     demo: bool | None = None,
+    tab: str = "all",
+    gem: bool | None = None,
+    tender_type: Annotated[list[str] | None, Query()] = None,
+    startup_exempt: bool | None = None,
+    surety_bond: bool | None = None,
 ) -> TenderFilters:
     return TenderFilters(
         q=q,
@@ -115,6 +123,11 @@ def tender_filters(
         has_corrigendum=has_corrigendum,
         has_results=has_results,
         demo=demo,
+        tab=tab if tab in ("all", "fresh", "live", "archive", "favourite") else "all",  # type: ignore[arg-type]
+        gem=gem,
+        tender_type=_multi(tender_type),
+        startup_exempt=startup_exempt,
+        surety_bond=surety_bond,
     )
 
 
@@ -130,13 +143,13 @@ def list_tenders(
     page: Annotated[int, Query(ge=1)] = 1,
     page_size: Annotated[int, Query(ge=1, le=500)] = 50,
 ) -> dict[str, Any]:
-    items, total = search_tenders(db, f, user.org_id, sort, page, page_size)
+    items, total = search_tenders(db, f, user.org_id, sort, page, page_size, user_id=user.id)
     return {"items": items, "total": total, "page": page, "page_size": page_size}
 
 
 @router.get("/facets", response_model=Facets)
 def facets(user: CurrentUser, db: DB, f: Filters) -> Facets:
-    raw = facet_counts(db, f, user.org_id)
+    raw = facet_counts(db, f, user.org_id, user.id)
     return Facets(**{k: [FacetBucket(value=v, label=lab, count=n) for v, lab, n in rows] for k, rows in raw.items()})
 
 
@@ -148,6 +161,9 @@ TENDER_COLUMNS = {
     "state": Column("state", "State", 16),
     "district": Column("district", "District", 16),
     "category": Column("category", "Category", 12),
+    "tender_type": Column("tender_type", "Tender type", 12),
+    "startup_exempt": Column("startup_exempt", "Startup exempt", 12, getter=lambda t: "Yes" if t.startup_exempt else "No"),
+    "surety_bond_allowed": Column("surety_bond_allowed", "Surety bond", 12, getter=lambda t: "Yes" if t.surety_bond_allowed else "No"),
     "tender_value": Column("tender_value", "Tender value (₹)", 18, "inr"),
     "emd_amount": Column("emd_amount", "EMD (₹)", 14, "inr"),
     "emd_exempt_msme": Column("emd_exempt_msme", "MSME exempt", 12, getter=lambda t: "Yes" if t.emd_exempt_msme else "No"),
@@ -172,8 +188,8 @@ def export_tenders(
     columns: Annotated[list[str] | None, Query()] = None,
     limit: Annotated[int, Query(ge=1, le=20000)] = 5000,
 ) -> Response:
-    conds = tender_conditions(f, user.org_id)
-    rows = db.execute(list_statement(conds, sort).limit(limit)).all()
+    conds = tender_conditions(f, user.org_id, user_id=user.id)
+    rows = db.execute(list_statement(conds, sort, user.id).limit(limit)).all()
 
     class _Row:
         def __init__(self, r: Any) -> None:
@@ -210,7 +226,7 @@ def get_tender(tender_id: uuid.UUID, user: CurrentUser, db: DB) -> TenderDetail:
     )
     if t is None:
         raise not_found("Tender")
-    base = items_for_ids(db, [t.id])[t.id]
+    base = items_for_ids(db, [t.id], user.id)[t.id]
     l1 = next((r.quoted_price for r in t.results if r.rank == 1 and r.quoted_price), None)
     results = []
     for r in sorted(t.results, key=lambda r: (r.rank is None, r.rank or 0)):
@@ -422,3 +438,100 @@ def export_one(tender_id: uuid.UUID, user: CurrentUser, db: DB) -> Response:
     data = build_workbook("Tender", [Column("field", "Field", 24), Column("value", "Value", 80)], rows + results, {"tender_id": str(t.id)}, user.email)
     return Response(data, media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
                     headers={"Content-Disposition": f'attachment; filename="{xlsx_filename("tender")}"'})
+
+
+# ---------------------------------------------------------------- addendum A8 / A11 / A19
+
+
+@router.post("/{tender_id}/favourite", response_model=dict)
+def favourite(tender_id: uuid.UUID, user: CurrentUser, db: DB) -> dict[str, Any]:
+    t = _get_tender(db, tender_id, user.org_id)
+    if not db.scalar(select(TenderFavourite).where(TenderFavourite.user_id == user.id, TenderFavourite.tender_id == t.id)):
+        db.add(TenderFavourite(org_id=t.org_id, user_id=user.id, tender_id=t.id, is_demo=user.is_demo))
+        db.commit()
+    return {"is_favourite": True}
+
+
+@router.delete("/{tender_id}/favourite", response_model=dict)
+def unfavourite(tender_id: uuid.UUID, user: CurrentUser, db: DB) -> dict[str, Any]:
+    fav = db.scalar(select(TenderFavourite).where(TenderFavourite.user_id == user.id, TenderFavourite.tender_id == tender_id))
+    if fav:
+        db.delete(fav)
+        db.commit()
+    return {"is_favourite": False}
+
+
+@router.post("/{tender_id}/share", response_model=dict)
+def share(tender_id: uuid.UUID, body: ShareIn, user: CurrentUser, db: DB, request: Request) -> dict[str, Any]:
+    """E-mail a tender card to colleagues (addresses or user e-mails)."""
+    from app.models import Notification
+    from app.services.email import render, send_email
+
+    t = _get_tender(db, tender_id, user.org_id)
+    to = sorted({x.strip().lower() for x in body.to if "@" in x})
+    if not to:
+        raise ApiError(422, "Add at least one valid e-mail address", "validation_error")
+    item = items_for_ids(db, [t.id])[t.id]
+    subject = f"{user.name} shared a tender: {t.title[:80]}"
+    html = render("share.html", subject=subject, heading="Shared tender", demo=t.is_demo, sender=user.name, message=body.message, t=item, matched=[])
+    try:
+        send_email(to, subject, html)
+    except OSError as exc:
+        raise ApiError(502, f"Could not send e-mail: {exc}", "smtp_error") from exc
+    for u in db.scalars(select(User).where(User.org_id == user.org_id, func.lower(User.email).in_(to))):
+        db.add(Notification(org_id=t.org_id, user_id=u.id, kind="system", title=f"{user.name} shared a tender with you", body=(body.message or t.title)[:300], link=f"/tenders/{t.id}"))
+    audit(db, user, "tender.share", "tender", t.id, {"to": to}, request)
+    db.commit()
+    return {"sent_to": to}
+
+
+@router.post("/{tender_id}/assign", response_model=TrackingOut)
+def assign(tender_id: uuid.UUID, body: AssignIn, user: Editor, db: DB, request: Request) -> BidTracking:
+    """Assign a tender to a user (tracks it if needed) and notify the assignee."""
+    from app.models import Notification
+
+    t = _get_tender(db, tender_id, user.org_id)
+    assignee = db.get(User, body.user_id)
+    if assignee is None or assignee.org_id != user.org_id or not assignee.is_active:
+        raise not_found("User")
+    tr = t.tracking or create_tracking(db, t, user, "identified", assignee.id)
+    tr.owner_user_id = assignee.id
+    if body.note:
+        db.add(TenderNote(tender_id=t.id, org_id=t.org_id, user_id=user.id, body=f"Assigned to {assignee.name}: {body.note}", mentions=[str(assignee.id)]))
+    if assignee.id != user.id:
+        db.add(Notification(org_id=t.org_id, user_id=assignee.id, kind="system", title=f"{user.name} assigned you a tender", body=t.title[:300], link=f"/tenders/{t.id}"))
+    audit(db, user, "tender.assign", "tender", t.id, {"to": assignee.email}, request)
+    db.commit()
+    db.refresh(tr)
+    return tr
+
+
+@router.get("/{tender_id}/export.pdf", response_class=Response, responses={200: {"content": {"application/pdf": {}}}})
+def export_pdf(tender_id: uuid.UUID, user: CurrentUser, db: DB) -> Response:
+    from app.services.formatting import inr_full, ist
+
+    t = _get_tender(db, tender_id, user.org_id)
+    lines = [
+        t.title[:95],
+        f"Ref no: {t.ref_no or '-'}    Portal: {t.portal.name}",
+        f"Buyer: {t.buyer.name if t.buyer else '-'}",
+        f"State: {t.state or '-'}   District: {t.district or '-'}   Category: {t.category}   Type: {t.tender_type}",
+        f"Tender value: {inr_full(t.tender_value).replace('₹', 'Rs ')}    EMD: {inr_full(t.emd_amount).replace('₹', 'Rs ')}"
+        f"    MSME exempt: {'Yes' if t.emd_exempt_msme else 'No'}    Startup exempt: {'Yes' if t.startup_exempt else 'No'}",
+        f"Published: {ist(t.published_at)}    Bid end: {ist(t.bid_end_at)}    Opening: {ist(t.bid_open_at)}",
+        f"Status: {t.status}    Official link: {t.source_url}",
+        "",
+    ]
+    if t.results:
+        lines.append("Results:")
+        for r in sorted(t.results, key=lambda r: (r.rank is None, r.rank or 0)):
+            price = inr_full(r.quoted_price).replace("₹", "Rs ")
+            lines.append(f"  {'L' + str(r.rank) if r.rank else '--'}  {r.bidder.name[:50]}  {price}{'  (winner)' if r.is_winner else ''}")
+    if t.corrigenda:
+        lines.append("")
+        lines.append("Corrigenda:")
+        for c in t.corrigenda:
+            lines.append(f"  {ist(c.published_at)} - {c.title[:70]}")
+    data = make_pdf([lines], watermark="DEMO DATA" if t.is_demo else "TenderPulse")
+    safe = re.sub(r"[^\w\-]+", "_", t.ref_no or str(t.id))[:60]
+    return Response(data, media_type="application/pdf", headers={"Content-Disposition": f'attachment; filename="{safe}.pdf"'})
