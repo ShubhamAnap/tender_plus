@@ -43,7 +43,7 @@ function parts(d: Date) {
     hour12: true,
   }).formatToParts(d);
   const get = (t: string) => f.find((p) => p.type === t)?.value ?? "";
-  return { day: get("day"), month: get("month"), year: get("year"), hour: get("hour"), minute: get("minute"), period: get("dayPeriod").toUpperCase() };
+  return { day: get("day"), month: get("month").slice(0, 3), year: get("year"), hour: get("hour"), minute: get("minute"), period: get("dayPeriod").toUpperCase() };
 }
 
 export function dateTime(iso: string | null | undefined): string {

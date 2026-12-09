@@ -123,7 +123,7 @@ function TenderDetail() {
             {t.ref_no && (
               <button
                 type="button"
-                className="num inline-flex items-center gap-1 rounded px-1 text-xs hover:bg-muted"
+                className="inline-flex items-center gap-1 rounded px-1 font-mono text-xs hover:bg-muted"
                 onClick={() => navigator.clipboard.writeText(t.ref_no!).then(() => toast.success("Ref no copied"))}
                 aria-label={`Copy reference number ${t.ref_no}`}
               >
@@ -150,18 +150,25 @@ function TenderDetail() {
             </div>
           </dl>
         </div>
-        <div className="flex shrink-0 flex-col gap-3 lg:w-72">
+        <Card className="flex shrink-0 flex-col gap-3 p-3 lg:w-80">
           <Countdown iso={t.bid_end_at} status={t.status} />
-          <div className="flex flex-wrap gap-2">
-            <TrackButton t={t} size="md" withLabel />
-            {canEdit && (
+          <Button asChild variant="primary" className="w-full">
+            <a href={t.source_url} target="_blank" rel="noreferrer">
+              Open on official portal <ExternalLink />
+            </a>
+          </Button>
+          <div className="flex gap-2">
+            <div className="flex-1 [&>button]:w-full">
+              <TrackButton t={t} size="md" withLabel />
+            </div>
+            {canEdit && t.tracked_stage && (
               <Menu>
                 <MenuTrigger asChild>
-                  <Button variant="secondary" loading={stage.isPending}>
-                    Stage <ChevronDown />
+                  <Button variant="secondary" loading={stage.isPending} className="flex-1">
+                    {STAGE_LABELS[t.tracked_stage] ?? "Stage"} <ChevronDown />
                   </Button>
                 </MenuTrigger>
-                <MenuContent align="start">
+                <MenuContent align="end">
                   <MenuLabel>Move to stage</MenuLabel>
                   {STAGES.map((s) => (
                     <MenuItem key={s} onSelect={() => stage.mutate(s)} disabled={t.tracked_stage === s}>
@@ -173,15 +180,10 @@ function TenderDetail() {
             )}
             <FavouriteButton t={t} />
           </div>
-          <div className="flex flex-wrap gap-2">
-            <Button asChild variant="primary" className="flex-1">
-              <a href={t.source_url} target="_blank" rel="noreferrer">
-                Official portal <ExternalLink />
-              </a>
-            </Button>
+          <div className="grid grid-cols-3 gap-1 border-t border-border pt-2">
             <Menu>
               <MenuTrigger asChild>
-                <Button variant="secondary" loading={!!busy}>
+                <Button variant="ghost" size="sm" loading={!!busy}>
                   <Download /> Export
                 </Button>
               </MenuTrigger>
@@ -197,18 +199,18 @@ function TenderDetail() {
                 </MenuItem>
               </MenuContent>
             </Menu>
-          </div>
-          <div className="flex gap-2">
             <Button variant="ghost" size="sm" onClick={() => setShareOpen(true)}>
               <Mail /> Share
             </Button>
-            {canEdit && (
-              <Button variant="ghost" size="sm" onClick={() => setAssignOpen(true)}>
-                <UserPlus /> Assign{t.tracking?.owner ? ` (${t.tracking.owner.name.split(" ")[0]})` : ""}
+            {canEdit ? (
+              <Button variant="ghost" size="sm" onClick={() => setAssignOpen(true)} title={t.tracking?.owner ? `Assigned to ${t.tracking.owner.name}` : undefined}>
+                <UserPlus /> {t.tracking?.owner ? t.tracking.owner.name.split(" ")[0] : "Assign"}
               </Button>
+            ) : (
+              <span />
             )}
           </div>
-        </div>
+        </Card>
       </header>
 
       {t.duplicates.length > 0 && (

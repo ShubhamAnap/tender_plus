@@ -298,9 +298,9 @@ export function TenderTable({
 
 export function TenderCards({ rows, onOpen, selected }: { rows: TenderListItem[]; onOpen: (t: TenderListItem) => void; selected: number }) {
   return (
-    <ul className="grid gap-4 md:grid-cols-2 2xl:grid-cols-3">
+    <ul className="grid grid-cols-1 gap-3 md:grid-cols-2 md:gap-4 2xl:grid-cols-3">
       {rows.map((t, i) => (
-        <li key={t.id}>
+        <li key={t.id} className="min-w-0">
           <Card
             className={cn("group flex h-full cursor-pointer flex-col gap-3 p-4 transition-colors hover:border-primary/40", i === selected && "border-primary ring-1 ring-primary")}
             onClick={() => onOpen(t)}

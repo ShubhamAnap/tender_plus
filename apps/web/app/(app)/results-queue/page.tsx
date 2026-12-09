@@ -7,7 +7,7 @@ import Link from "next/link";
 import { parseAsString, useQueryStates } from "nuqs";
 import { Suspense, useState } from "react";
 import { toast } from "sonner";
-import { DeadlineChip, DemoBadge, PortalChip } from "@/components/tenders/chips";
+import { DemoBadge, PortalChip } from "@/components/tenders/chips";
 import { Button } from "@/components/ui/button";
 import { Field, Input, NativeSelect, Textarea } from "@/components/ui/input";
 import { Confirm, Dialog, DialogContent, DialogFooter } from "@/components/ui/overlays";
@@ -15,7 +15,7 @@ import { Badge, Card, Checkbox, Segmented, Tooltip } from "@/components/ui/primi
 import { EmptyState, ErrorState, PageHeader, TableSkeleton } from "@/components/ui/states";
 import { api } from "@/lib/api";
 import { useCanEdit } from "@/lib/auth";
-import { inrShort, relative } from "@/lib/format";
+import { dateOnly, dateTime, inrShort, relative } from "@/lib/format";
 import { errMsg, useLookups } from "@/lib/hooks";
 import { cn } from "@/lib/utils";
 
@@ -313,7 +313,7 @@ function QueueInner() {
                       />
                     )}
                   </td>
-                  <td className="max-w-md px-3 py-2.5">
+                  <td className="max-w-80 px-3 py-2.5">
                     <Link href={`/tenders/${it.tender.id}?tab=results`} className="line-clamp-2 font-medium hover:underline">
                       {it.tender.title}
                     </Link>
@@ -325,7 +325,7 @@ function QueueInner() {
                     <PortalChip name={it.tender.portal.name} family={it.tender.portal.family} />
                   </td>
                   <td className="px-3 py-2.5">
-                    <Badge tone="warning" className="gap-1">
+                    <Badge tone="warning" className="gap-1 capitalize">
                       <ShieldAlert className="size-3" /> {it.reason}
                     </Badge>
                     {it.status !== "pending" && (
@@ -335,13 +335,13 @@ function QueueInner() {
                     )}
                   </td>
                   <td className="px-3 py-2.5">
-                    <DeadlineChip iso={it.tender.bid_end_at} status={it.tender.status} />
+                    <span className="text-sm whitespace-nowrap" title={dateTime(it.tender.bid_end_at)}>{dateOnly(it.tender.bid_end_at)}</span>
                   </td>
                   <td className="px-3 py-2.5">
                     {canEdit && it.status === "pending" ? (
                       <NativeSelect
                         aria-label={`Assign ${it.tender.title}`}
-                        className="h-8 w-40 text-xs"
+                        className="h-8 w-36 text-xs"
                         value={it.assignee?.id ?? ""}
                         onChange={(e) => assign.mutate({ id: it.id, user: e.target.value || null })}
                       >
@@ -361,8 +361,8 @@ function QueueInner() {
                     <div className="flex justify-end gap-1.5">
                       <Tooltip content="Open the result page on the portal (new tab)">
                         <Button asChild variant="ghost" size="sm">
-                          <a href={it.url} target="_blank" rel="noreferrer">
-                            Open portal <ExternalLink />
+                          <a href={it.url} target="_blank" rel="noreferrer" className="whitespace-nowrap">
+                            Portal <ExternalLink />
                           </a>
                         </Button>
                       </Tooltip>

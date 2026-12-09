@@ -1,0 +1,15 @@
+**/node_modules
+**/.next
+**/.turbo
+**/.venv
+**/__pycache__
+**/*.pyc
+**/.pytest_cache
+**/*.tsbuildinfo
+**/test-results
+**/playwright-report
+.git
+.vscode
+.env
+.env.*
+!.env.example

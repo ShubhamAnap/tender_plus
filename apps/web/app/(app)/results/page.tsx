@@ -2,7 +2,7 @@
 
 import type { Page, ResultSummary } from "@tenderpulse/api-client";
 import { useQuery } from "@tanstack/react-query";
-import { Download, Search, Trophy, UserRound, X } from "lucide-react";
+import { Download, Search, SlidersHorizontal, Trophy, UserRound, X } from "lucide-react";
 import Link from "next/link";
 import { parseAsFloat, parseAsInteger, parseAsString, useQueryStates } from "nuqs";
 import { Suspense, useEffect, useState } from "react";
@@ -40,6 +40,7 @@ function ResultsInner() {
   const buyers = useQuery({ queryKey: ["results", "buyers"], queryFn: () => api.get<{ id: string; name: string }[]>("/results/buyers") });
   const [q, setQ] = useState(f.q);
   const [exporting, setExporting] = useState(false);
+  const [showFilters, setShowFilters] = useState(false);
   useEffect(() => {
     const id = setTimeout(() => q !== f.q && set({ q, page: null }), 350);
     return () => clearTimeout(id);
@@ -80,6 +81,10 @@ function ResultsInner() {
           <Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
           <Input data-page-search className="pl-8" placeholder="Search tender title, ref no, item…" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search results" />
         </div>
+        <Button variant="secondary" className="md:hidden" aria-expanded={showFilters} onClick={() => setShowFilters((v) => !v)}>
+          <SlidersHorizontal /> Filters{anyFilter ? " •" : ""}
+        </Button>
+        <div className={cn("flex w-full flex-wrap items-end gap-3 md:contents", !showFilters && "max-md:hidden")}>
         {f.bidder ? (
           <Badge tone="primary" className="h-9 gap-1.5 px-3 text-sm">
             <UserRound className="size-3.5" /> {f.bidder_name ?? "Bidder"}
@@ -111,7 +116,7 @@ function ResultsInner() {
             <option key={s}>{s}</option>
           ))}
         </NativeSelect>
-        <NativeSelect aria-label="Category" value={f.category ?? ""} onChange={(e) => set({ category: e.target.value || null, page: null })} className="w-36">
+        <NativeSelect aria-label="Category" value={f.category ?? ""} onChange={(e) => set({ category: e.target.value || null, page: null })} className="w-44">
           <option value="">All categories</option>
           {lookups.data?.categories.map((s) => (
             <option key={s} value={s} className="capitalize">
@@ -151,6 +156,7 @@ function ResultsInner() {
             Clear all
           </Button>
         )}
+        </div>
       </Card>
 
       {res.isError ? (
@@ -160,58 +166,89 @@ function ResultsInner() {
       ) : res.data.items.length === 0 ? (
         <EmptyState icon={<Trophy className="size-6" />} title="No results match" description="Try a wider date range or clear the bidder filter." />
       ) : (
-        <Card className={cn("overflow-x-auto", res.isFetching && "opacity-70")}>
-          <table className="w-full min-w-[1000px] text-sm">
-            <caption className="sr-only">Bid results, {res.data.total} rows</caption>
-            <thead className="bg-muted text-xs text-muted-foreground">
-              <tr>
-                <th scope="col" className="px-4 py-2 text-left font-medium">Tender</th>
-                <th scope="col" className="px-3 py-2 text-left font-medium">Result date</th>
-                <th scope="col" className="px-3 py-2 text-right font-medium">Tender value</th>
-                <th scope="col" className="px-3 py-2 text-left font-medium">L1 bidder</th>
-                <th scope="col" className="px-3 py-2 text-right font-medium">L1 price</th>
-                <th scope="col" className="px-3 py-2 text-right font-medium">L1–L2 gap</th>
-                <th scope="col" className="px-3 py-2 text-left font-medium">Our rank</th>
-                <th scope="col" className="px-3 py-2 text-right font-medium">Our price</th>
-                <th scope="col" className="px-3 py-2 text-right font-medium">Bidders</th>
-                <th scope="col" className="px-3 py-2 text-right font-medium">Awarded</th>
-              </tr>
-            </thead>
-            <tbody>
-              {res.data.items.map((r) => {
-                const gap = r.l1_price && r.l2_price ? ((r.l2_price - r.l1_price) / r.l1_price) * 100 : null;
-                return (
-                  <tr key={r.tender_id} className="border-t border-border align-top hover:bg-muted/50">
-                    <td className="max-w-sm px-4 py-2.5">
-                      <Link href={`/tenders/${r.tender_id}?tab=results`} className="line-clamp-2 font-medium hover:text-primary-text hover:underline">
-                        {r.tender_title}
-                      </Link>
-                      <p className="truncate text-xs text-muted-foreground">
-                        {r.buyer} {r.state ? `· ${r.state}` : ""} <DemoBadge show={r.is_demo} />
-                      </p>
-                    </td>
-                    <td className="px-3 py-2.5 whitespace-nowrap">{dateOnly(r.result_date)}</td>
-                    <td className="num px-3 py-2.5 text-right">{inrShort(r.tender_value)}</td>
-                    <td className="max-w-48 px-3 py-2.5">
-                      {r.l1_bidder_id ? (
-                        <Link href={`/competitors/${r.l1_bidder_id}`} className="line-clamp-2 hover:underline">
-                          {r.l1_bidder}
+        <Card className={cn("overflow-hidden", res.isFetching && "opacity-70")}>
+          {/* Desktop / tablet: full table */}
+          <div className="overflow-x-auto max-md:hidden">
+            <table className="w-full min-w-[1040px] text-sm">
+              <caption className="sr-only">Bid results, {res.data.total} rows</caption>
+              <thead className="bg-muted text-xs text-muted-foreground">
+                <tr>
+                  <th scope="col" className="px-4 py-2 text-left font-medium">Tender</th>
+                  <th scope="col" className="px-3 py-2 text-left font-medium whitespace-nowrap">Result date</th>
+                  <th scope="col" className="px-3 py-2 text-right font-medium whitespace-nowrap">Tender value</th>
+                  <th scope="col" className="px-3 py-2 text-left font-medium">L1 (lowest)</th>
+                  <th scope="col" className="px-3 py-2 text-left font-medium">L2</th>
+                  <th scope="col" className="px-3 py-2 text-left font-medium whitespace-nowrap">Our bid</th>
+                  <th scope="col" className="px-3 py-2 text-right font-medium">Bidders</th>
+                  <th scope="col" className="px-4 py-2 text-right font-medium">Awarded</th>
+                </tr>
+              </thead>
+              <tbody>
+                {res.data.items.map((r) => {
+                  const gap = r.l1_price && r.l2_price ? ((r.l2_price - r.l1_price) / r.l1_price) * 100 : null;
+                  return (
+                    <tr key={r.tender_id} className="border-t border-border align-top hover:bg-muted/50">
+                      <td className="max-w-72 px-4 py-2.5">
+                        <Link href={`/tenders/${r.tender_id}?tab=results`} className="line-clamp-2 font-medium hover:text-primary-text hover:underline">
+                          {r.tender_title}
                         </Link>
-                      ) : (
-                        "—"
-                      )}
-                    </td>
-                    <td className="num px-3 py-2.5 text-right">{inrShort(r.l1_price)}</td>
-                    <td className="num px-3 py-2.5 text-right">{gap === null ? "—" : `${gap.toFixed(1)}%`}</td>
-                    <td className="px-3 py-2.5">{r.our_rank ? <RankMedal rank={r.our_rank} /> : <span className="text-xs text-muted-foreground">Didn&apos;t bid</span>}</td>
-                    <td className="num px-3 py-2.5 text-right">{inrShort(r.our_price)}</td>
-                    <td className="num px-3 py-2.5 text-right">{r.bidders_count}</td>
-                    <td className="num px-3 py-2.5 text-right">{inrShort(r.awarded_value)}</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+                        <p className="mt-0.5 flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
+                          <span className="truncate">{[r.buyer, r.state].filter(Boolean).join(" · ")}</span>
+                          <DemoBadge show={r.is_demo} />
+                        </p>
+                      </td>
+                      <td className="px-3 py-2.5 whitespace-nowrap">{dateOnly(r.result_date)}</td>
+                      <td className="num px-3 py-2.5 text-right">{inrShort(r.tender_value)}</td>
+                      <td className="max-w-48 px-3 py-2.5">
+                        <BidderCell id={r.l1_bidder_id} name={r.l1_bidder} price={r.l1_price} rank={1} />
+                      </td>
+                      <td className="max-w-48 px-3 py-2.5">
+                        <BidderCell id={r.l2_bidder_id} name={r.l2_bidder} price={r.l2_price} rank={2} extra={gap === null ? null : `+${gap.toFixed(1)}% vs L1`} />
+                      </td>
+                      <td className="px-3 py-2.5 whitespace-nowrap">
+                        {r.our_rank ? (
+                          <div className="flex flex-col gap-0.5">
+                            <RankMedal rank={r.our_rank} />
+                            <span className="num text-xs text-muted-foreground">{inrShort(r.our_price)}</span>
+                          </div>
+                        ) : (
+                          <span className="text-xs text-muted-foreground">Did not bid</span>
+                        )}
+                      </td>
+                      <td className="num px-3 py-2.5 text-right">{r.bidders_count}</td>
+                      <td className="num px-4 py-2.5 text-right">{inrShort(r.awarded_value)}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+          {/* Phone: one card per result */}
+          <ul className="divide-y divide-border md:hidden">
+            {res.data.items.map((r) => (
+              <li key={r.tender_id} className="flex flex-col gap-2 p-3">
+                <Link href={`/tenders/${r.tender_id}?tab=results`} className="line-clamp-2 font-medium hover:underline">
+                  {r.tender_title}
+                </Link>
+                <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                  <span className="truncate">{dateOnly(r.result_date)} · {r.buyer}</span>
+                  <DemoBadge show={r.is_demo} />
+                </p>
+                <div className="grid grid-cols-2 gap-2 rounded-input bg-muted/60 p-2">
+                  <BidderCell id={r.l1_bidder_id} name={r.l1_bidder} price={r.l1_price} rank={1} />
+                  <BidderCell id={r.l2_bidder_id} name={r.l2_bidder} price={r.l2_price} rank={2} />
+                </div>
+                <p className="flex items-center justify-between text-xs text-muted-foreground">
+                  <span>{r.bidders_count} bidders · value <span className="num">{inrShort(r.tender_value)}</span></span>
+                  {r.our_rank ? (
+                    <span className="flex items-center gap-1">Our rank <RankMedal rank={r.our_rank} /></span>
+                  ) : (
+                    <span>Did not bid</span>
+                  )}
+                </p>
+              </li>
+            ))}
+          </ul>
           <div className="flex items-center justify-between border-t border-border px-4 py-2 text-sm">
             <span className="text-muted-foreground">{num(res.data.total)} results</span>
             <div className="flex items-center gap-2">
@@ -228,6 +265,28 @@ function ResultsInner() {
           </div>
         </Card>
       )}
+    </div>
+  );
+}
+
+function BidderCell({ id, name, price, rank, extra }: { id: string | null | undefined; name: string | null | undefined; price: number | null | undefined; rank: 1 | 2; extra?: string | null }) {
+  if (!name && price == null) return <span className="text-xs text-muted-foreground">—</span>;
+  return (
+    <div className="flex min-w-0 flex-col gap-0.5">
+      <span className="flex min-w-0 items-center gap-1.5">
+        <span className={cn("shrink-0 text-xs font-semibold", rank === 1 ? "text-rank-1" : "text-rank-2")}>L{rank}</span>
+        {id ? (
+          <Link href={`/competitors/${id}`} className="truncate hover:underline" title={name ?? undefined}>
+            {name}
+          </Link>
+        ) : (
+          <span className="truncate" title={name ?? undefined}>{name ?? "—"}</span>
+        )}
+      </span>
+      <span className="num text-sm font-medium">
+        {inrShort(price)}
+        {extra && <span className="ml-1.5 text-xs font-normal text-muted-foreground">{extra}</span>}
+      </span>
     </div>
   );
 }

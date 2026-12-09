@@ -127,8 +127,8 @@ export function ProfileSection() {
           <Avatar name={form.name} src={form.avatar_url || null} className="size-14 text-lg" />
           <div>
             <p className="font-medium">{user.email}</p>
-            <p className="text-sm text-muted-foreground capitalize">
-              {user.role} · last sign-in {user.last_login_at ? relative(user.last_login_at) : "—"}
+            <p className="text-sm text-muted-foreground">
+              <span className="capitalize">{user.role}</span> · last sign-in {user.last_login_at ? relative(user.last_login_at) : "—"}
             </p>
           </div>
         </div>

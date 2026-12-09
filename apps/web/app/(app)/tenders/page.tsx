@@ -16,7 +16,7 @@ import { Checkbox, Kbd, Segmented, Tabs, TabsList, TabsTrigger } from "@/compone
 import { CardsSkeleton, EmptyState, ErrorState, PageHeader, TableSkeleton } from "@/components/ui/states";
 import { api, download } from "@/lib/api";
 import { num } from "@/lib/format";
-import { errMsg, useHotkeys, useTrack } from "@/lib/hooks";
+import { errMsg, useHotkeys, useIsMobile, useTrack } from "@/lib/hooks";
 import { activeFilterCount, FILTER_KEYS, SORTS, TABS, toApiQuery, useTenderFilters } from "@/lib/tender-filters";
 
 const TAB_LABELS: Record<(typeof TABS)[number], string> = { all: "All", fresh: "Fresh", live: "Live", archive: "Archive", favourite: "Favourite" };
@@ -140,6 +140,9 @@ function Explorer() {
   }, [views.data]);
 
   const rows = useMemo(() => list.data?.pages.flatMap((p) => p.items) ?? [], [list.data]);
+  // Phones get cards instead of the wide table.
+  const isMobile = useIsMobile();
+  const view = isMobile && f.view === "table" ? "cards" : f.view;
   const total = list.data?.pages[0]?.total;
   useEffect(() => setSelected(-1), [query]);
 
@@ -204,8 +207,8 @@ function Explorer() {
           <>
             <Menu>
               <MenuTrigger asChild>
-                <Button variant="secondary">
-                  <Bookmark /> Views
+                <Button variant="secondary" aria-label="Saved views">
+                  <Bookmark /> <span className="max-sm:hidden">Views</span>
                 </Button>
               </MenuTrigger>
               <MenuContent className="w-64">
@@ -239,7 +242,7 @@ function Explorer() {
               <BellPlus /> Create alert
             </Button>
             <Button variant="primary" onClick={exportExcel} loading={exporting} data-testid="export-excel">
-              <Download /> Export Excel
+              <Download /> Export<span className="max-sm:hidden"> Excel</span>
             </Button>
           </>
         }
@@ -277,15 +280,15 @@ function Explorer() {
             </NativeSelect>
             <Segmented
               label="View"
-              value={f.view}
+              value={view}
               onChange={(v) => set({ view: v })}
               options={[
-                { value: "table", label: "Table", icon: <Table2 className="size-3.5" /> },
+                ...(isMobile ? [] : [{ value: "table" as const, label: "Table", icon: <Table2 className="size-3.5" /> }]),
                 { value: "cards", label: "Cards", icon: <LayoutGrid className="size-3.5" /> },
                 { value: "calendar", label: "Calendar", icon: <CalendarDays className="size-3.5" /> },
               ]}
             />
-            {f.view === "table" && (
+            {view === "table" && (
               <Menu>
                 <MenuTrigger asChild>
                   <Button variant="ghost" size="icon" aria-label="Choose columns">
@@ -312,10 +315,10 @@ function Explorer() {
 
           {list.isError ? (
             <ErrorState error={list.error} onRetry={() => list.refetch()} />
-          ) : f.view === "calendar" ? (
+          ) : view === "calendar" ? (
             <TenderCalendar onOpen={(t) => setPreview(t.id)} />
           ) : !list.data ? (
-            f.view === "cards" ? <CardsSkeleton count={6} /> : <TableSkeleton rows={10} cols={7} />
+            view === "cards" ? <CardsSkeleton count={6} /> : <TableSkeleton rows={10} cols={7} />
           ) : rows.length === 0 ? (
             <EmptyState
               title="No tenders match these filters"
@@ -328,7 +331,7 @@ function Explorer() {
                 ) : undefined
               }
             />
-          ) : f.view === "cards" ? (
+          ) : view === "cards" ? (
             <>
               <TenderCards rows={rows} selected={selected} onOpen={(t) => setPreview(t.id)} />
               {list.hasNextPage && (

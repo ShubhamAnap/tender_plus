@@ -23,9 +23,9 @@ export function TrackButton({ t, size = "icon-sm", withLabel }: { t: T; size?: "
   const label = tracked ? "Untrack" : "Track";
   const btn = (
     <Button
-      variant={withLabel ? (tracked ? "secondary" : "primary") : "ghost"}
+      variant={withLabel ? "secondary" : "ghost"}
       size={withLabel ? size : "icon-sm"}
-      aria-label={`${label} tender`}
+      aria-label={withLabel ? (tracked ? "Tracked, click to untrack" : "Track tender") : `${label} tender`}
       aria-pressed={tracked}
       disabled={!canEdit}
       loading={track.isPending}
@@ -33,10 +33,10 @@ export function TrackButton({ t, size = "icon-sm", withLabel }: { t: T; size?: "
         e.stopPropagation();
         track.mutate(t);
       }}
-      className={cn(!withLabel && tracked && "text-primary-text")}
+      className={cn(tracked && "text-primary-text")}
     >
       {!track.isPending && (tracked ? <BookmarkCheck className="fill-current" /> : <Bookmark />)}
-      {withLabel && (tracked ? "Tracked" : "Track")}
+      {withLabel && (tracked ? "Tracked" : "Track tender")}
     </Button>
   );
   return withLabel ? btn : <Tooltip content={`${label} (t)`}>{btn}</Tooltip>;

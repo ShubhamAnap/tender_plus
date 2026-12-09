@@ -29,15 +29,15 @@ function Kpi({ label, value, hint, icon, href }: { label: string; value: string;
   return (
     <Link href={href} className="group rounded-[var(--radius-card)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
       <Card className="h-full transition-colors group-hover:border-primary/40">
-        <CardContent className="pt-5">
-          <div className="flex items-center justify-between gap-2">
-            <p className="text-sm text-muted-foreground">{label}</p>
-            <span className="rounded-md bg-primary-soft p-1.5 text-primary-text [&_svg]:size-4" aria-hidden>
+        <CardContent className="p-3 pt-3 md:p-4 md:pt-5">
+          <div className="flex items-start justify-between gap-2">
+            <p className="text-xs text-muted-foreground md:text-sm">{label}</p>
+            <span className="rounded-md bg-primary-soft p-1.5 text-primary-text max-md:hidden [&_svg]:size-4" aria-hidden>
               {icon}
             </span>
           </div>
-          <p className="num mt-1 text-2xl font-semibold tracking-tight whitespace-nowrap">{value}</p>
-          <p className="mt-1 text-xs text-muted-foreground">{hint}</p>
+          <p className="num mt-1 text-xl font-semibold tracking-tight md:text-2xl">{value}</p>
+          <p className="mt-1 text-xs text-muted-foreground max-md:line-clamp-1">{hint}</p>
         </CardContent>
       </Card>
     </Link>
@@ -96,7 +96,7 @@ export default function DashboardPage() {
     <div className="flex flex-col gap-6">
       <PageHeader title={`${greeting}, ${user?.name?.split(" ")[0] ?? ""}`} description="What needs your attention today across all portals." />
 
-      <section aria-label="Key figures" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+      <section aria-label="Key figures" className="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-3 xl:grid-cols-5">
         {!d ? (
           Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} className="h-28" />)
         ) : (

@@ -92,12 +92,27 @@ const FAMILY_DOT: Record<string, string> = {
   html_list: "bg-[var(--tp-series-4)]",
   manual: "bg-[var(--tp-series-5)]",
 };
+const STATE_SHORT: [RegExp, string][] = [
+  [/^Uttar Pradesh\b/, "UP"],
+  [/^Madhya Pradesh\b/, "MP"],
+  [/^Himachal Pradesh\b/, "HP"],
+  [/^Andhra Pradesh\b/, "AP"],
+  [/^Arunachal Pradesh\b/, "Arunachal"],
+];
+
+/** "CPPP (eprocure.gov.in)" -> "CPPP", "Uttar Pradesh e-Tender" -> "UP e-Tender". Full name stays in the tooltip. */
+export function shortPortalName(name: string): string {
+  let n = name.replace(/\s*\([^)]*\)\s*$/, "").trim();
+  for (const [re, abbr] of STATE_SHORT) n = n.replace(re, abbr);
+  return n || name;
+}
+
 export function PortalChip({ name, family, className }: { name: string; family: string; className?: string }) {
   return (
-    <span className={cn("inline-flex max-w-40 items-center gap-1.5 rounded-md border border-border px-1.5 py-0.5 text-xs font-medium", className)}>
+    <span className={cn("inline-flex max-w-44 shrink-0 items-center gap-1.5 rounded-md border border-border px-1.5 py-0.5 text-xs font-medium", className)}>
       <span className={cn("size-2 shrink-0 rounded-full", FAMILY_DOT[family] ?? "bg-muted-foreground")} aria-hidden />
       <span className="truncate" title={`${name} (${FAMILY_LABELS[family] ?? family})`}>
-        {name}
+        {shortPortalName(name)}
       </span>
     </span>
   );

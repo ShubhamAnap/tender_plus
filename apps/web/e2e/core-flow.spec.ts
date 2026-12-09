@@ -46,10 +46,10 @@ test("login → filter → open tender → track → create alert → export", a
   const href = await firstLink.getAttribute("href");
   await page.goto(href!);
   await expect(page.locator("h1")).toBeVisible();
-  const track = page.getByRole("button", { name: /^(Track|Untrack) tender$/ });
+  const track = page.getByRole("button", { name: /^(Track tender|Tracked, click to untrack)$/ });
   if ((await track.getAttribute("aria-label")) === "Track tender") {
     await track.click();
-    await expect(page.getByRole("button", { name: "Untrack tender" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Tracked, click to untrack" })).toBeVisible();
   }
   await page.goto("/tracker");
   await expect(page.getByText("Identified").first()).toBeVisible();

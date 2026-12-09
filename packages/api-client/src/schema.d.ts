@@ -2525,6 +2525,10 @@ export interface components {
             l1_bidder: string | null;
             /** L1 Price */
             l1_price: number | null;
+            /** L2 Bidder Id */
+            l2_bidder_id?: string | null;
+            /** L2 Bidder */
+            l2_bidder?: string | null;
             /** L2 Price */
             l2_price: number | null;
             /** Our Rank */

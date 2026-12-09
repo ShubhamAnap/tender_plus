@@ -26,6 +26,9 @@ function LoginForm() {
   const params = useSearchParams();
   const next = params.get("next") || "/dashboard";
   const [error, setError] = useState<string | null>(null);
+  // The demo-account hint is only shown on a local machine, never on the live server.
+  const [isLocal, setIsLocal] = useState(false);
+  useEffect(() => setIsLocal(["localhost", "127.0.0.1"].includes(window.location.hostname)), []);
   const { register, handleSubmit, formState, setValue, watch } = useForm<Form>({
     resolver: zodResolver(schema),
     defaultValues: { email: "", password: "", remember: true },
@@ -74,15 +77,17 @@ function LoginForm() {
           Sign in
         </Button>
       </form>
+      {isLocal && (
       <div className="mt-8 rounded-[var(--radius-card)] border border-dashed border-border bg-card p-3 text-sm">
         <p className="flex items-center gap-1.5 font-medium">
-          <FlaskConical className="size-4 text-warning-text" aria-hidden /> Demo accounts (Phase 0)
+          <FlaskConical className="size-4 text-warning-text" aria-hidden /> Demo accounts (local only)
         </p>
         <p className="mt-1 text-muted-foreground">
           <span className="font-mono">admin@enertech.demo</span>, <span className="font-mono">manager@…</span>,{" "}
           <span className="font-mono">analyst@…</span> — password <span className="font-mono">Demo@12345</span>
         </p>
       </div>
+      )}
     </div>
   );
 }

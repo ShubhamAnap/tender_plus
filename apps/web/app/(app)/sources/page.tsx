@@ -21,7 +21,23 @@ const HEALTH = {
   ok: { icon: CheckCircle2, cls: "text-success-text", label: "Healthy" },
   degraded: { icon: CircleAlert, cls: "text-warning-text", label: "Degraded" },
   failing: { icon: XCircle, cls: "text-danger-text", label: "Failing" },
+  warning: { icon: CircleAlert, cls: "text-warning-text", label: "Warning" },
+  down: { icon: XCircle, cls: "text-danger-text", label: "Down" },
 } as const;
+
+// Cron to words, e.g. every-3-hours -> "Every 3 h", minute 10 at hours 9,17 -> "Daily 09:10, 17:10". Falls back to the raw expression.
+function humanCron(cron: string | null | undefined): string {
+  if (!cron) return "Manual";
+  const p = cron.trim().split(/\s+/);
+  if (p.length !== 5 || p.slice(2).some((x) => x !== "*")) return cron;
+  const [m, h] = p;
+  if (!/^\d+$/.test(m)) return cron;
+  if (h === "*") return "Every hour";
+  const every = h.match(/^\*\/(\d+)$/);
+  if (every) return `Every ${every[1]} h`;
+  if (/^\d+(,\d+)*$/.test(h)) return "Daily " + h.split(",").map((x) => `${x.padStart(2, "0")}:${m.padStart(2, "0")}`).join(", ");
+  return cron;
+}
 
 const RUN_TONE: Record<string, "success" | "danger" | "neutral" | "warning" | "info"> = { success: "success", failed: "danger", skipped: "neutral", partial: "warning", running: "info" };
 
@@ -223,7 +239,7 @@ export default function SourcesPage() {
                 <th scope="col" className="px-3 py-2 text-left font-medium">Enabled</th>
                 <th scope="col" className="px-3 py-2 text-left font-medium">Schedule</th>
                 <th scope="col" className="px-3 py-2 text-left font-medium">Last run</th>
-                <th scope="col" className="px-3 py-2 text-right font-medium">Tenders (7 days)</th>
+                <th scope="col" className="px-3 py-2 text-right font-medium whitespace-nowrap">Tenders (7 d)</th>
                 <th scope="col" className="px-3 py-2 text-left font-medium">Health</th>
                 <th scope="col" className="px-3 py-2 text-right font-medium">
                   <span className="sr-only">Actions</span>
@@ -235,11 +251,11 @@ export default function SourcesPage() {
                 const h = HEALTH[s.health as keyof typeof HEALTH] ?? { icon: CircleDashed, cls: "text-muted-foreground", label: s.health };
                 return (
                   <tr key={s.id} className="border-t border-border">
-                    <td className="px-4 py-2.5">
+                    <td className="px-4 py-2.5 whitespace-nowrap">
                       <a href={s.base_url} target="_blank" rel="noreferrer" className="font-medium hover:underline">
                         {s.name}
                       </a>
-                      <span className="ml-1.5 font-mono text-xs text-muted-foreground">{s.code}</span>
+                      <span className="ml-1.5 font-mono text-xs text-muted-foreground max-xl:hidden">{s.code}</span>
                       {s.requires_india_ip && (
                         <Tooltip content="Needs an Indian IP — skipped gracefully when blocked">
                           <span tabIndex={0} className="ml-1.5 inline-flex">
@@ -251,13 +267,15 @@ export default function SourcesPage() {
                       )}
                       <DemoBadge show={s.is_demo} />
                     </td>
-                    <td className="px-3 py-2.5">{FAMILY_LABELS[s.family] ?? s.family}</td>
-                    <td className="px-3 py-2.5">{s.state ?? "All India"}</td>
+                    <td className="px-3 py-2.5 whitespace-nowrap">{FAMILY_LABELS[s.family] ?? s.family}</td>
+                    <td className="px-3 py-2.5 whitespace-nowrap">{s.state ?? "All India"}</td>
                     <td className="px-3 py-2.5">
                       <Switch checked={s.enabled} disabled={!isManager || toggle.isPending} onCheckedChange={(v) => toggle.mutate({ id: s.id, enabled: v })} aria-label={`${s.name} enabled`} />
                     </td>
-                    <td className="px-3 py-2.5 font-mono text-xs">{s.schedule_cron ?? "manual"}</td>
-                    <td className="px-3 py-2.5">
+                    <td className="px-3 py-2.5 whitespace-nowrap">
+                      <span title={s.schedule_cron ?? undefined}>{humanCron(s.schedule_cron)}</span>
+                    </td>
+                    <td className="px-3 py-2.5 whitespace-nowrap">
                       {s.last_run_at ? (
                         <Tooltip content={dateTime(s.last_run_at)}>
                           <span tabIndex={0}>
@@ -273,18 +291,20 @@ export default function SourcesPage() {
                       {num(s.tenders_total)} <span className="text-xs text-muted-foreground">({num(s.tenders_7d)})</span>
                     </td>
                     <td className="px-3 py-2.5">
-                      <span className={cn("inline-flex items-center gap-1 text-xs font-medium", h.cls)}>
+                      <span className={cn("inline-flex items-center gap-1 text-xs font-medium whitespace-nowrap", h.cls)}>
                         <h.icon className="size-4" aria-hidden /> {h.label}
                       </span>
                     </td>
                     <td className="px-3 py-2.5">
                       <div className="flex justify-end gap-1">
-                        <Button variant="ghost" size="sm" onClick={() => setRuns(s)}>
-                          <History /> Runs
-                        </Button>
+                        <Tooltip content="Run history">
+                          <Button variant="ghost" size="icon-sm" aria-label={`Run history for ${s.name}`} onClick={() => setRuns(s)}>
+                            <History />
+                          </Button>
+                        </Tooltip>
                         {isManager && (
                           <Button variant="secondary" size="sm" onClick={() => run.mutate(s.id)} loading={run.isPending && run.variables === s.id}>
-                            <Play /> Run now
+                            <Play /> Run
                           </Button>
                         )}
                       </div>

@@ -24,6 +24,7 @@ from app.schemas.auth import (
     ForgotPasswordIn,
     LoginIn,
     MeUpdate,
+    RefreshIn,
     ResetPasswordIn,
     TokenOut,
     UserOut,
@@ -48,11 +49,16 @@ def _set_refresh(response: Response, user: User, remember: bool) -> None:
     )
 
 
-def _token_out(user: User) -> TokenOut:
+def _is_mobile(request: Request) -> bool:
+    return request.headers.get("x-client", "").lower() == "mobile"
+
+
+def _token_out(user: User, request: Request) -> TokenOut:
     return TokenOut(
         access_token=create_access_token(user.id, user.role),
         expires_in=get_settings().access_token_minutes * 60,
         user=UserOut.model_validate(user),
+        refresh_token=create_refresh_token(user.id, user.token_version) if _is_mobile(request) else None,
     )
 
 
@@ -68,13 +74,14 @@ def login(body: LoginIn, response: Response, request: Request, db: DB) -> TokenO
     user.last_login_at = datetime.now(IST)
     audit(db, user, "auth.login", "user", user.id, {"remember_me": body.remember_me}, request)
     db.commit()
-    _set_refresh(response, user, body.remember_me)
-    return _token_out(user)
+    if not _is_mobile(request):
+        _set_refresh(response, user, body.remember_me)
+    return _token_out(user, request)
 
 
 @router.post("/refresh", response_model=TokenOut)
-def refresh(request: Request, response: Response, db: DB) -> TokenOut:
-    token = request.cookies.get(REFRESH_COOKIE)
+def refresh(request: Request, response: Response, db: DB, body: RefreshIn | None = None) -> TokenOut:
+    token = request.cookies.get(REFRESH_COOKIE) or (body.refresh_token if body else None)
     if not token:
         raise ApiError(401, "No session", "unauthorized")
     try:
@@ -84,8 +91,9 @@ def refresh(request: Request, response: Response, db: DB) -> TokenOut:
     user = db.get(User, uuid.UUID(payload["sub"]))
     if user is None or not user.is_active or payload.get("tv") != user.token_version:
         raise ApiError(401, "Session expired", "unauthorized")
-    _set_refresh(response, user, remember=True)
-    return _token_out(user)
+    if not _is_mobile(request):
+        _set_refresh(response, user, remember=True)
+    return _token_out(user, request)
 
 
 @router.post("/logout", response_model=OkOut)

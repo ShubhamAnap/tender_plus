@@ -52,7 +52,7 @@ export function OverviewTab({ t }: { t: TenderDetail }) {
               <Fact label="Startup exempt">{t.startup_exempt ? "Yes" : "No"}</Fact>
               <Fact label="Surety bond accepted">{t.surety_bond_allowed ? "Yes" : "No"}</Fact>
               <Fact label="Category"><span className="capitalize">{t.category}</span></Fact>
-              <Fact label="Portal tender ID"><span className="num text-xs">{t.portal_tender_id}</span></Fact>
+              <Fact label="Portal tender ID"><span className="font-mono text-xs">{t.portal_tender_id}</span></Fact>
               <Fact label="Last verified">{t.last_verified_at ? relative(t.last_verified_at) : "—"}</Fact>
             </dl>
           </CardContent>

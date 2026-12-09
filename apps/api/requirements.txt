@@ -16,7 +16,6 @@ lxml==5.4.0
 cryptography==44.0.3
 celery==5.5.2
 redis==5.2.1
-boto3==1.38.13
 pyyaml==6.0.2
 tzdata==2025.2
 # tests

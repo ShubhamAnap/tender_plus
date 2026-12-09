@@ -112,6 +112,8 @@ class ResultSummary(BaseModel):
     l1_bidder_id: uuid.UUID | None
     l1_bidder: str | None
     l1_price: float | None
+    l2_bidder_id: uuid.UUID | None = None
+    l2_bidder: str | None = None
     l2_price: float | None
     our_rank: int | None
     our_price: float | None

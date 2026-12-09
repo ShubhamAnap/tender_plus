@@ -218,7 +218,7 @@ Return paginated `{items, total, page, page_size}`. Every error is `{detail, cod
 - Status: success `#16A34A`, warning `#D97706`, danger `#DC2626`, info `#2563EB`.
 - Deadline chips: >7 days slate, 3–7 days amber, <3 days red, closed grey (strikethrough).
 - Rank colours: L1 gold `#CA8A04`, L2 silver `#64748B`, L3 bronze `#B45309`.
-- Typography: **Inter** (UI), **JetBrains Mono** (ref numbers, amounts in tables, tabular-nums). Sizes 12/13/14/16/20/24/30. Default body 14px.
+- Typography: **Inter** (UI; numbers with tabular figures), **JetBrains Mono** (ref numbers and IDs only). Sizes 12/13/14/16/20/24/30. Default body 14px.
 - Radius 10px cards, 8px inputs; shadows subtle (`shadow-sm`); 4px spacing grid; content max width 1440px.
 - Formatting: INR as `₹12,45,000` and short `₹12.45 L` / `₹3.2 Cr`; dates `09 Dec 2026, 3:00 PM IST`; relative times "in 2 days".
 - Icons: lucide-react. Motion: 150–200 ms ease-out; respect `prefers-reduced-motion`.
@@ -485,3 +485,6 @@ Referenced as **[A1]…[A21]** in the phase checklists. Alerts are e-mail + in-a
 - 2026-12-09: Web dev server on **3200** (e2e on **3210**) — ports 3000/3100 are used by another local project. `APP_URL`/`CORS_ORIGINS` updated to match.
 - 2026-12-09: Demo competitors use fictional company names (no real company is shown with invented prices/wins); demo buyers are real public bodies and every demo row is `is_demo = true`.
 - 2026-12-09: Phase 0 done. WhatsApp dispatch runs **last** inside its own DB savepoint, so a WhatsApp/DB failure can never roll back e-mail or in-app delivery. API tests use a separate `tenderpulse_test` DB; e2e runs against a production build on :3210. Run uvicorn with `--reload-dir app` so test runs do not restart the dev API.
+- 2026-12-09: **Hosting = Hostinger VPS (India/Mumbai) + Coolify.** One Docker Compose app (`docker-compose.prod.yml`: web, api, worker, redis) and a Coolify-managed PostgreSQL (`DATABASE_URL` accepts Coolify's `postgres://` URL). Only `web` is public; the browser and the mobile app reach the API through `https://<domain>/api`, so web and app share one API and one database. Mobile clients send `X-Client: mobile` and get the refresh token in the body instead of a cookie.
+- 2026-12-09: `.env` cut to the 8 settings that matter (`DATABASE_URL`, `JWT_SECRET`, `APP_URL`, `SMTP_*`, `MAIL_FROM`). Removed unused S3/SeaweedFS (documents are not stored yet), `API_URL`, `CORS_ORIGINS` (derived from `APP_URL`), `FERNET_KEY` (derived from `JWT_SECRET`), `TZ`, Claude/Apify keys (set in Settings → Integrations when needed). Secure cookies switch on automatically for an `https://` `APP_URL`; the API refuses to start in production with a weak `JWT_SECRET`.
+- 2026-12-09: UI refinement: numbers use Inter with tabular figures (aligned, never wrapping); JetBrains Mono only for IDs/ref numbers (supersedes "amounts in tables" in §9). Results list shows L1 and L2 bidder + price. Phones get card lists instead of wide tables.

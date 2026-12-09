@@ -18,7 +18,6 @@ The master plan is [TENDERPULSE_MASTER_PLAN.md](TENDERPULSE_MASTER_PLAN.md) (see
 |---|---|---|
 | PostgreSQL 16 (docker) | **5434** | 5432/5433 are often taken by local installs |
 | Redis (docker) | **6380** | |
-| S3 (SeaweedFS, docker) | 9000 | MinIO images are no longer public |
 | Mailpit SMTP / UI | 1025 / **http://localhost:8025** | all dev e-mails land here |
 | API (FastAPI) | **http://localhost:8000** | docs at `/docs` |
 | Web (Next.js) | **http://localhost:3200** | 3000/3100 are used by another local project |
@@ -26,7 +25,7 @@ The master plan is [TENDERPULSE_MASTER_PLAN.md](TENDERPULSE_MASTER_PLAN.md) (see
 ## First run (PowerShell, from the repo root)
 
 ```powershell
-Copy-Item .env.example .env            # then set JWT_SECRET and FERNET_KEY
+Copy-Item .env.example .env            # 8 settings; the defaults work for local dev
 docker compose up -d
 
 # --- API (terminal 1) ---
@@ -51,11 +50,11 @@ Demo logins (password for all: `Demo@12345`):
 | manager | `manager@enertech.demo` |
 | analyst | `analyst@enertech.demo` |
 
-Optional background workers (not needed for Phase 0 screens):
+Optional background worker (scheduled alert e-mails and deadline reminders):
 
 ```powershell
 cd apps/api; .\.venv\Scripts\Activate.ps1
-celery -A app.workers.celery_app worker -l info -P solo     # Windows needs -P solo
+celery -A app.workers.celery_app worker -l info -P solo     # Windows needs -P solo (and a separate beat)
 celery -A app.workers.celery_app beat -l info
 ```
 
@@ -83,12 +82,59 @@ if no provider is configured (Settings > Integrations) it is logged as `skipped`
 error is isolated (it runs last, inside its own DB savepoint) so e-mail and in-app delivery always go out.
 Web push arrives in Phase 7.
 
+## Deploy on Hostinger with Coolify
+
+Production runs as one Coolify **Docker Compose** app ([docker-compose.prod.yml](docker-compose.prod.yml)) plus a
+Coolify-managed **PostgreSQL** database. The app has four containers:
+
+- `web`: Next.js, the only public container.
+- `api`: FastAPI. It runs the database migrations when it starts.
+- `worker`: scheduled alert e-mails and deadline reminders.
+- `redis`: the internal job queue for `worker`.
+
+The browser and the mobile app both reach the API at `https://<your-domain>/api`, so there is one domain, one API and one database.
+
+1. **Server.** Hostinger VPS with the Coolify template, **India (Mumbai) location**: GeM only answers Indian IPs.
+   At least 2 vCPU / 4 GB RAM (KVM 2 or higher).
+2. **DNS.** Point an A record (e.g. `tenders.yourdomain.com`) at the VPS IP.
+3. **Database.** Coolify → *New resource* → *PostgreSQL 16*. Start it, turn on *Scheduled backups*, and copy its
+   **Postgres URL (internal)** (`postgres://…`). Paste it as-is.
+4. **App.** Coolify → *New resource* → your Git repository → build pack **Docker Compose**,
+   compose file `/docker-compose.prod.yml`.
+   - In the app settings, tick **Connect to Predefined Network**, so the app can reach the Coolify database.
+   - On the `web` service, set the domain to `https://tenders.yourdomain.com:3000`. 3000 is the container port; Coolify issues the HTTPS certificate.
+5. **Environment variables** (Coolify → app → *Environment Variables*). These are the only settings:
+
+   | Name | Value |
+   |---|---|
+   | `DATABASE_URL` | the database's internal URL from step 3 |
+   | `JWT_SECRET` | a random string of 32+ characters, e.g. `python -c "import secrets; print(secrets.token_urlsafe(48))"` |
+   | `APP_URL` | `https://tenders.yourdomain.com` |
+   | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD` | your mail provider (port usually 587) |
+   | `MAIL_FROM` | e.g. `TenderPulse <alerts@yourdomain.com>` |
+
+6. **Deploy.** The first build takes about 5 minutes.
+7. **First admin.** Coolify → app → *Terminal* → container `api`:
+   ```sh
+   python -m seed.create_admin you@yourdomain.com "Your Name" "a-strong-password"
+   ```
+   Add the rest of the team from *Settings → Team & roles*.
+
+   To show the team demo data first, run `python -m seed.demo` in the same terminal. Remove it before going live with `python -m seed.wipe_demo`: the demo accounts use a public password.
+
+To redeploy, push to the branch and click *Redeploy*, or turn on Coolify's auto-deploy webhook.
+The demo-login hint on the sign-in page only appears on `localhost`.
+
+**Mobile app (same API, same database).** A native client sends the header `X-Client: mobile` with `/auth/login` and `/auth/refresh`.
+It then receives `refresh_token` in the JSON body instead of a browser cookie, and sends it back in the body of `/auth/refresh`.
+
 ## Useful commands
 
 ```powershell
 python -m seed.wipe_demo                 # (apps/api) remove all DEMO rows
+python -m seed.create_admin <email> <name> <password>   # (apps/api) create or reset a real admin
 pnpm gen:api                             # regenerate packages/api-client types from the running API
-docker compose down                      # stop services (add -v to delete data volumes)
+docker compose down                      # stop local services (add -v to delete data volumes)
 ```
 
 ## Layout
@@ -98,5 +144,7 @@ apps/api        FastAPI + SQLAlchemy 2 + Alembic (Python 3.12)
 apps/web        Next.js 15 App Router + Tailwind v4 + Radix/shadcn-style UI
 packages/       api-client (generated TS types), ui-tokens (design tokens), config (tsconfig)
 scrapers/       portals.yaml (spiders come in Phase 1+)
-infra/          docker init scripts
+infra/          docker init scripts (local Postgres)
+docker-compose.yml       local dev services (Postgres, Redis, Mailpit)
+docker-compose.prod.yml  production stack for Coolify (web, api, worker, redis)
 ```

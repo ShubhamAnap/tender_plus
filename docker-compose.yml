@@ -1,3 +1,4 @@
+# Local development services only (Postgres, Redis, Mailpit). Production: docker-compose.prod.yml + Coolify.
 name: tenderpulse
 
 services:
@@ -31,17 +32,6 @@ services:
       interval: 5s
       retries: 20
 
-  # S3-compatible object storage. MinIO images are no longer published publicly, so we use
-  # SeaweedFS (Apache-2.0). In dev it accepts any access/secret key (no identities configured).
-  s3:
-    image: chrislusf/seaweedfs:latest
-    restart: unless-stopped
-    command: server -dir=/data -s3 -s3.port=9000 -master.volumeSizeLimitMB=1024
-    ports:
-      - "9000:9000"
-    volumes:
-      - s3data:/data
-
   mailpit:
     image: axllent/mailpit:latest
     restart: unless-stopped
@@ -51,4 +41,3 @@ services:
 
 volumes:
   pgdata:
-  s3data:

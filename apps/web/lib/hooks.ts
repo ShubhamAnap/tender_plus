@@ -2,7 +2,7 @@
 
 import type { Lookups, TenderListItem, TrackingOut } from "@tenderpulse/api-client";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useSyncExternalStore } from "react";
 import { toast } from "sonner";
 import { api } from "./api";
 import { useAuth } from "./auth";
@@ -87,4 +87,17 @@ export function useHotkeys(map: Record<string, Handler>, enabled = true) {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [enabled]);
+}
+
+/** True below the `md` breakpoint (768 px). Server render assumes desktop. */
+export function useIsMobile(query = "(max-width: 767px)") {
+  return useSyncExternalStore(
+    (cb) => {
+      const m = window.matchMedia(query);
+      m.addEventListener("change", cb);
+      return () => m.removeEventListener("change", cb);
+    },
+    () => window.matchMedia(query).matches,
+    () => false,
+  );
 }

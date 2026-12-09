@@ -39,6 +39,12 @@ class TokenOut(BaseModel):
     token_type: str = "bearer"
     expires_in: int
     user: UserOut
+    # Only for native/mobile clients (request header "X-Client: mobile"); browsers use the httpOnly cookie.
+    refresh_token: str | None = None
+
+
+class RefreshIn(BaseModel):
+    refresh_token: str | None = None
 
 
 class MeUpdate(BaseModel):

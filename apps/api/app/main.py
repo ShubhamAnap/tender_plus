@@ -27,10 +27,12 @@ from app.routers import (
 )
 from app.schemas.common import ErrorOut
 
+get_settings().check_production()
+
 app = FastAPI(
     title="TenderPulse API",
     version="0.1.0",
-    description="Tender alert & analytics API for Enertech UPS. Phase 0 runs on DEMO data.",
+    description="Tender alert & analytics API for Enertech UPS. Used by the web app (via /api) and the mobile app.",
     responses={401: {"model": ErrorOut}, 403: {"model": ErrorOut}, 404: {"model": ErrorOut}, 422: {"model": ErrorOut}},
 )
 install_error_handlers(app)

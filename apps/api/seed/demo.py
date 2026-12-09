@@ -606,7 +606,7 @@ def make_misc(db: Session, users: list[User], tracked: list[BidTracking]) -> Non
     db.flush()
 
 
-def write_sample_aoc(comps: list[Bidder], us: Bidder) -> Path:
+def write_sample_aoc(comps: list[Bidder], us: Bidder) -> Path | None:
     names = [comps[0].name, us.name, comps[4].name, "M/s " + comps[9].name.upper(), comps[13].name]
     prices = ["₹ 18,42,500.00", "Rs. 18,97,000", "19,25,300", "₹ 20.1 Lakh", "21,04,000/-"]
     rows = "\n".join(
@@ -625,11 +625,14 @@ def write_sample_aoc(comps: list[Bidder], us: Bidder) -> Path:
 <p>This sample page is DEMO data for the TenderPulse results-queue upload flow.</p>
 </body></html>
 """
-    targets = [REPO_ROOT / "apps" / "web" / "public" / "samples" / "aoc-sample.html", Path(__file__).with_name("sample_aoc.html")]
-    for p in targets:
-        p.parent.mkdir(parents=True, exist_ok=True)
-        p.write_text(html, encoding="utf-8")
-    return targets[0]
+    # Served by the web app at /samples/aoc-sample.html. Skipped inside the API container (no web folder there).
+    web_public = REPO_ROOT / "apps" / "web" / "public"
+    if not web_public.is_dir():
+        return None
+    target = web_public / "samples" / "aoc-sample.html"
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(html, encoding="utf-8")
+    return target
 
 
 def run() -> dict[str, Any]:
@@ -653,7 +656,7 @@ def run() -> dict[str, Any]:
         make_misc(db, users, tracked)
         sample = write_sample_aoc(comps, us)
         db.commit()
-    return {"sample_aoc": str(sample)}
+    return {"sample_aoc": str(sample) if sample else None}
 
 
 def main() -> None:

@@ -37,6 +37,7 @@ def _summary_stmt(org_id: uuid.UUID) -> Any:
     us = aliased(BidResult)
     win = aliased(BidResult)
     b1 = aliased(Bidder)
+    b2 = aliased(Bidder)
     bw = aliased(Bidder)
     us_bidders = select(Bidder.id).where(Bidder.is_us.is_(True))
     date_expr = func.coalesce(agg.c.award_date, Tender.bid_open_at, Tender.bid_end_at)
@@ -44,13 +45,14 @@ def _summary_stmt(org_id: uuid.UUID) -> Any:
         select(
             Tender, agg.c.n, date_expr.label("rdate"), agg.c.awarded,
             b1.id.label("l1_id"), b1.name.label("l1_name"), l1.quoted_price.label("l1_price"),
-            l2.quoted_price.label("l2_price"), us.rank.label("our_rank"), us.quoted_price.label("our_price"),
+            b2.id.label("l2_id"), b2.name.label("l2_name"), l2.quoted_price.label("l2_price"), us.rank.label("our_rank"), us.quoted_price.label("our_price"),
             bw.name.label("winner"), win.awarded_value.label("win_awarded"),
         )
         .join(agg, agg.c.tid == Tender.id)
         .outerjoin(l1, (l1.tender_id == Tender.id) & (l1.rank == 1))
         .outerjoin(b1, b1.id == l1.bidder_id)
         .outerjoin(l2, (l2.tender_id == Tender.id) & (l2.rank == 2))
+        .outerjoin(b2, b2.id == l2.bidder_id)
         .outerjoin(us, (us.tender_id == Tender.id) & us.bidder_id.in_(us_bidders))
         .outerjoin(win, (win.tender_id == Tender.id) & win.is_winner.is_(True))
         .outerjoin(bw, bw.id == win.bidder_id)
@@ -116,7 +118,8 @@ def _row(r: Any) -> ResultSummary:
     return ResultSummary(
         tender_id=t.id, tender_title=t.title, ref_no=t.ref_no, buyer=t.buyer.name if t.buyer else None, state=t.state,
         portal=t.portal.name, tender_value=f(t.tender_value), result_date=r.rdate, bidders_count=r.n,
-        l1_bidder_id=r.l1_id, l1_bidder=r.l1_name, l1_price=f(r.l1_price), l2_price=f(r.l2_price),
+        l1_bidder_id=r.l1_id, l1_bidder=r.l1_name, l1_price=f(r.l1_price),
+        l2_bidder_id=r.l2_id, l2_bidder=r.l2_name, l2_price=f(r.l2_price),
         our_rank=r.our_rank, our_price=f(r.our_price), awarded_value=f(r.win_awarded or r.awarded), winner=r.winner, is_demo=t.is_demo,
     )
 
@@ -184,7 +187,8 @@ def export_results(
         Column("tender_title", "Tender", 60), Column("ref_no", "Ref no", 22), Column("buyer", "Buyer", 34),
         Column("state", "State", 14), Column("portal", "Portal", 14), Column("result_date", "Result date (IST)", 20, "date"),
         Column("tender_value", "Est. value (₹)", 18, "inr"), Column("bidders_count", "Bidders", 9, "int"),
-        Column("l1_bidder", "L1 bidder", 30), Column("l1_price", "L1 price (₹)", 18, "inr"), Column("l2_price", "L2 price (₹)", 18, "inr"),
+        Column("l1_bidder", "L1 bidder", 30), Column("l1_price", "L1 price (₹)", 18, "inr"), 
+        Column("l2_bidder", "L2 bidder", 30), Column("l2_price", "L2 price (₹)", 18, "inr"),
         Column("our_rank", "Our rank", 9, getter=lambda r: f"L{r.our_rank}" if r.our_rank else ""),
         Column("our_price", "Our price (₹)", 18, "inr"), Column("winner", "Winner", 30), Column("awarded_value", "Awarded (₹)", 18, "inr"),
         Column("is_demo", "Demo", 8, getter=lambda r: "DEMO" if r.is_demo else ""),
