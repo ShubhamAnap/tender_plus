@@ -19,6 +19,8 @@ TEST_DB = os.environ.get(
 # Must happen before anything imports app.core.config (get_settings is lru_cached).
 os.environ["DATABASE_URL"] = TEST_DB
 os.environ.setdefault("APP_ENV", "test")
+# Tests send mail to Mailpit only, never through a real Gmail account set in .env.
+os.environ["GOOGLE_REFRESH_TOKEN"] = ""
 
 DEMO_PASSWORD = "Demo@12345"
 ADMIN = "admin@enertech.demo"

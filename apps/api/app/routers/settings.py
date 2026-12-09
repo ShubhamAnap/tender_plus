@@ -55,10 +55,10 @@ def test_smtp(body: SmtpTestIn, user: Admin, db: DB) -> OkOut:
         "password": store.get_secret(db, user.org_id, "integrations", "smtp_password"), "from": raw.get("mail_from"),
     }
     try:
-        send_email([body.to], "TenderPulse SMTP test", render("simple.html", subject="SMTP test", heading="SMTP test", demo=False,
+        send_email([body.to], "TenderPulse e-mail test", render("simple.html", subject="E-mail test", heading="E-mail test", demo=False,
                                                              body="If you can read this, TenderPulse can send e-mail."), override)
     except OSError as exc:
-        raise ApiError(502, f"SMTP error: {exc}", "smtp_error") from exc
+        raise ApiError(502, f"E-mail error: {exc}", "smtp_error") from exc
     return OkOut(message=f"Test e-mail sent to {body.to}")
 
 

@@ -658,7 +658,7 @@ export function IntegrationsSection() {
   const changed = Object.fromEntries(Object.entries(v).filter(([k, x]) => x !== value[k]));
   return (
     <div className="flex flex-col gap-6">
-      <Section title="E-mail (SMTP)" description="Empty fields fall back to the server's .env (Mailpit in development).">
+      <Section title="E-mail" description="Sent through Gmail using the server's Google sign-in. Fill in the SMTP fields only to use a different mail server instead.">
         <div className="grid gap-4 sm:grid-cols-2">
           {field("smtp_host", "SMTP host", { placeholder: "smtp.example.com" })}
           {field("smtp_port", "Port", { type: "number", placeholder: "587" })}

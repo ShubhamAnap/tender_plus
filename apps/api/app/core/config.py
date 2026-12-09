@@ -18,7 +18,7 @@ DEFAULT_ORG_ID = uuid.UUID("00000000-0000-0000-0000-000000000001")
 
 
 class Settings(BaseSettings):
-    """Only DATABASE_URL, JWT_SECRET, APP_URL and SMTP_* need setting. Everything else has a safe default."""
+    """Only DATABASE_URL, JWT_SECRET, APP_URL, MAIL_FROM and GOOGLE_* need setting. Everything else has a safe default."""
 
     model_config = SettingsConfigDict(
         env_file=(str(REPO_ROOT / ".env"), str(API_DIR / ".env")),
@@ -31,11 +31,16 @@ class Settings(BaseSettings):
     jwt_secret: str = "change-me"
     app_url: str = "http://localhost:3200"
 
+    # Outgoing e-mail goes through the Gmail API when all three GOOGLE_* values are set
+    # (get the refresh token once with `python -m seed.google_auth`). Otherwise SMTP: Mailpit in local dev.
+    google_client_id: str = ""
+    google_client_secret: str = ""
+    google_refresh_token: str = ""
+    mail_from: str = "TenderPulse <alerts@example.com>"
     smtp_host: str = "localhost"
     smtp_port: int = 1025
     smtp_user: str = ""
     smtp_password: str = ""
-    mail_from: str = "TenderPulse <alerts@example.com>"
 
     # Defaults that rarely need changing. In Docker, REDIS_URL is set by docker-compose.
     redis_url: str = "redis://localhost:6380/0"
@@ -53,6 +58,10 @@ class Settings(BaseSettings):
             if v.startswith(prefix):
                 return "postgresql+psycopg://" + v[len(prefix):]
         return v
+
+    @property
+    def use_gmail(self) -> bool:
+        return bool(self.google_client_id and self.google_client_secret and self.google_refresh_token)
 
     @property
     def is_production(self) -> bool:

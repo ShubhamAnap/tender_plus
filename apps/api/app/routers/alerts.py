@@ -121,7 +121,7 @@ def test_profile(profile_id: uuid.UUID, user: Editor, db: DB, request: Request) 
         to, n = engine.send_test(db, p, user.org_id)
     except OSError as exc:
         db.commit()  # keep the failed log row
-        raise ApiError(502, f"Could not send e-mail: {exc}. Is Mailpit/SMTP running?", "smtp_error") from exc
+        raise ApiError(502, f"Could not send e-mail: {exc}", "smtp_error") from exc
     audit(db, user, "alerts.test", "keyword_profile", p.id, {"to": to}, request)
     db.commit()
     return TestSendOut(ok=True, recipients=to, tenders=n, message=f"Test e-mail sent to {', '.join(to)}")
