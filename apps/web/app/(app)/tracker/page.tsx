@@ -94,7 +94,6 @@ function DraggableCard({ c, onOpen, disabled }: { c: TrackingCard; onOpen: () =>
         {...listeners}
         onClick={onOpen}
         className="block w-full rounded-[var(--radius-input)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        aria-label={`${c.tender.title}. Stage ${STAGE_LABELS[c.stage]}. Press space to pick up and arrow keys to move, or Enter to open.`}
       >
         <CardBody c={c} />
       </button>

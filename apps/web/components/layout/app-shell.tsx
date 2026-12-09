@@ -207,7 +207,6 @@ function TopBar({ onPalette, onShortcuts, onAssistant, unread }: { onPalette: ()
         type="button"
         onClick={onPalette}
         className="flex h-9 min-w-0 flex-1 items-center gap-2 rounded-[var(--radius-input)] border border-input bg-background px-3 text-left text-base text-muted-foreground hover:border-muted-foreground md:max-w-md cursor-pointer"
-        aria-label="Search (Ctrl+K)"
         data-testid="global-search"
       >
         <Search className="size-4 shrink-0" aria-hidden />
@@ -247,7 +246,7 @@ function NotificationsBell({ unread }: { unread: number }) {
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <Button variant="ghost" size="icon" aria-label={`Notifications${unread ? ` (${unread} unread)` : ""}`} className="relative">
+        <Button variant="ghost" size="icon" aria-label={unread ? `${unread > 9 ? "9+" : unread} unread notifications` : "Notifications"} className="relative">
           <Bell />
           {unread > 0 && (
             <span className="num absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-danger px-1 text-[10px] font-bold text-white" aria-hidden>
@@ -315,7 +314,8 @@ function UserMenu({ onShortcuts }: { onShortcuts: () => void }) {
   return (
     <Menu>
       <MenuTrigger asChild>
-        <button type="button" className="ml-1 rounded-full cursor-pointer" aria-label="User menu">
+        <button type="button" className="ml-1 rounded-full cursor-pointer">
+          <span className="sr-only">Account menu</span>
           <Avatar name={user?.name} src={user?.avatar_url} className="size-8" />
         </button>
       </MenuTrigger>

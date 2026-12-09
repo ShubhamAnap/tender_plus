@@ -330,7 +330,7 @@ TZ=Asia/Kolkata
 Dev start on Windows (PowerShell):
 ```
 docker compose up -d
-cd apps/api; python -m venv .venv; .venv\Scripts\activate; pip install -r requirements.txt; alembic upgrade head; python -m seed.demo; uvicorn app.main:app --reload --port 8000 --timeout-keep-alive 75
+cd apps/api; python -m venv .venv; .venv\Scripts\activate; pip install -r requirements.txt; alembic upgrade head; python -m seed.demo; uvicorn app.main:app --reload --reload-dir app --port 8000 --timeout-keep-alive 75
 pnpm install; pnpm --filter web dev
 celery -A app.workers.celery_app worker -l info -P solo   # Windows needs -P solo
 celery -A app.workers.celery_app beat -l info
@@ -342,16 +342,16 @@ celery -A app.workers.celery_app beat -l info
 
 ### Phase 0 — Foundation + full UI with demo data (do this FIRST)
 Goal: the complete app looks and works end to end with **realistic seed data**, before any real scraping.
-- [ ] Monorepo, docker-compose (postgres, redis, minio, mailpit), `.env.example`, README with Windows commands.
-- [ ] FastAPI skeleton, all models + Alembic migration, auth with roles, `/health`.
-- [ ] Seed script: 300 realistic demo tenders (GeM, CPPP, UP, Jharkhand, MP, Maharashtra, UPNEDA, JREDA, SECI) for UPS/battery/solar/BESS and some irrelevant ones; corrigenda; documents (placeholder PDFs); 40 competitors with aliases; 150 bid results with L1–L5; 3 users (admin/manager/analyst); 4 alert profiles; 25 tracked tenders across stages. Clearly label the data as DEMO.
-- [ ] Design tokens + shadcn theme (light/dark), app shell, sidebar, top bar, command palette.
-- [ ] **All screens in section 10** built against the real API with demo data: Dashboard, Explorer (table/cards/calendar, filters, saved views, preview drawer), Tender detail (all tabs), Alerts (CRUD + live preview + test email to Mailpit), Tracker (kanban drag-drop), Results, Competitors (list + profile), Analytics, Results Queue (upload/paste flow with a sample HTML), Sources, Settings (all sections), Notifications, Login.
-- [ ] Excel export for tenders and results.
-- [ ] Responsive (mobile web bottom nav), dark mode, empty/loading/error states, keyboard shortcuts.
-- [ ] Tests: API pytest for tenders/filter/alerts/export; Playwright e2e: login → filter → open tender → track → create alert → export.
-- [ ] **Addendum (Dec 2026) in Phase 0:** new filters/fields (GeM vs non-GeM, tender type open/limited/single/global/PAC, MSME + Startup exemption, surety bond allowed) [A7]; list tabs Fresh / Live / Archive / Favourite [A8]; share a tender by e-mail + assign to a user [A11]; "Ask TenderPulse" AI chat **UI only** (canned demo answers / real filter parsing later) [A12]; compare 2–3 bidders side by side + "results where X participated" + won/lost/disqualified counts with region/buyer/time/value filters [A17]; search results by bidder, department, category, state [A18]; standard MIS Excel report (tracked tenders + status) + PDF export [A19].
-- **Done when:** `docker compose up` + API + web run on Windows, all pages load with no console errors, Lighthouse accessibility ≥ 95, and the e2e test passes.
+- [x] Monorepo, docker-compose (postgres, redis, minio, mailpit), `.env.example`, README with Windows commands.
+- [x] FastAPI skeleton, all models + Alembic migration, auth with roles, `/health`.
+- [x] Seed script: 300 realistic demo tenders (GeM, CPPP, UP, Jharkhand, MP, Maharashtra, UPNEDA, JREDA, SECI) for UPS/battery/solar/BESS and some irrelevant ones; corrigenda; documents (placeholder PDFs); 40 competitors with aliases; 150 bid results with L1–L5; 3 users (admin/manager/analyst); 4 alert profiles; 25 tracked tenders across stages. Clearly label the data as DEMO.
+- [x] Design tokens + shadcn theme (light/dark), app shell, sidebar, top bar, command palette.
+- [x] **All screens in section 10** built against the real API with demo data: Dashboard, Explorer (table/cards/calendar, filters, saved views, preview drawer), Tender detail (all tabs), Alerts (CRUD + live preview + test email to Mailpit), Tracker (kanban drag-drop), Results, Competitors (list + profile), Analytics, Results Queue (upload/paste flow with a sample HTML), Sources, Settings (all sections), Notifications, Login.
+- [x] Excel export for tenders and results.
+- [x] Responsive (mobile web bottom nav), dark mode, empty/loading/error states, keyboard shortcuts.
+- [x] Tests: API pytest for tenders/filter/alerts/export; Playwright e2e: login → filter → open tender → track → create alert → export.
+- [x] **Addendum (Dec 2026) in Phase 0:** new filters/fields (GeM vs non-GeM, tender type open/limited/single/global/PAC, MSME + Startup exemption, surety bond allowed) [A7]; list tabs Fresh / Live / Archive / Favourite [A8]; share a tender by e-mail + assign to a user [A11]; "Ask TenderPulse" AI chat **UI only** (canned demo answers / real filter parsing later) [A12]; compare 2–3 bidders side by side + "results where X participated" + won/lost/disqualified counts with region/buyer/time/value filters [A17]; search results by bidder, department, category, state [A18]; standard MIS Excel report (tracked tenders + status) + PDF export [A19].
+- **Done when:** `docker compose up` + API + web run on Windows, all pages load with no console errors, Lighthouse accessibility ≥ 95, and the e2e test passes. ✅ Verified 2026-12-09: 44 pytest + Playwright e2e pass; Lighthouse accessibility 100 on all 13 pages (production build).
 
 ### Phase 1 — GeM
 - [ ] GeM bid list spider (Playwright), bid PDF download, detail parse, status updates.
@@ -484,3 +484,4 @@ Referenced as **[A1]…[A21]** in the phase checklists. Alerts are e-mail + in-a
 - 2026-12-09: Added the Tender247/TenderTiger addendum (§18, [A1]–[A21]) to the phases. WhatsApp kept as an **optional, non-blocking** channel (§7.11) — it never blocks e-mail/in-app alerts or any other process.
 - 2026-12-09: Web dev server on **3200** (e2e on **3210**) — ports 3000/3100 are used by another local project. `APP_URL`/`CORS_ORIGINS` updated to match.
 - 2026-12-09: Demo competitors use fictional company names (no real company is shown with invented prices/wins); demo buyers are real public bodies and every demo row is `is_demo = true`.
+- 2026-12-09: Phase 0 done. WhatsApp dispatch runs **last** inside its own DB savepoint, so a WhatsApp/DB failure can never roll back e-mail or in-app delivery. API tests use a separate `tenderpulse_test` DB; e2e runs against a production build on :3210. Run uvicorn with `--reload-dir app` so test runs do not restart the dev API.

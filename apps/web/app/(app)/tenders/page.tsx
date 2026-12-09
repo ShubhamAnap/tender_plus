@@ -248,14 +248,14 @@ function Explorer() {
       <Tabs value={f.tab} onValueChange={(v) => set({ tab: v as (typeof TABS)[number] })}>
         <TabsList aria-label="Tender lists">
           {TABS.map((t) => (
-            <TabsTrigger key={t} value={t}>
+            <TabsTrigger key={t} value={t} aria-controls="tender-results">
               {TAB_LABELS[t]}
             </TabsTrigger>
           ))}
         </TabsList>
       </Tabs>
 
-      <div className="flex gap-6">
+      <div className="flex gap-6" id="tender-results">
         <aside className="hidden w-60 shrink-0 lg:block" aria-label="Filter panel">
           <div className="sticky top-20 max-h-[calc(100dvh-6rem)] overflow-y-auto pr-1">
             <FilterPanel facets={facets.data} />

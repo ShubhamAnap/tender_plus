@@ -36,7 +36,7 @@ py -3.12 -m venv .venv
 pip install -r requirements.txt
 alembic upgrade head
 python -m seed.demo                     # loads DEMO data (safe to re-run; it wipes old demo rows first)
-uvicorn app.main:app --reload --port 8000 --timeout-keep-alive 75
+uvicorn app.main:app --reload --reload-dir app --port 8000 --timeout-keep-alive 75
 
 # --- Web (terminal 2, repo root) ---
 pnpm install
@@ -65,10 +65,23 @@ celery -A app.workers.celery_app beat -l info
 # API (uses the tenderpulse_test database in the docker Postgres)
 cd apps/api; .\.venv\Scripts\Activate.ps1; pytest -q
 
-# Web e2e (starts its own web server on :3210; the API must be running on :8000 with demo data)
+# Web e2e: builds and serves a production build on :3210 (dev compiles are slow on Windows).
+# The API must be running on :8000 with demo data. Flow: login > filter > open tender > track > create alert > export.
 pnpm --filter web exec playwright install chromium   # first time only
 pnpm --filter web e2e
+# already have `pnpm --filter web exec next start -p 3210` running? reuse it:
+$env:E2E_REUSE = "1"; pnpm --filter web e2e
 ```
+
+The API test suite migrates and seeds its own `tenderpulse_test` database, so it never touches your dev data.
+The Mailpit-dependent tests (share by e-mail, alert test e-mail) are skipped if Mailpit is not running.
+
+## Alert channels
+
+E-mail and in-app alerts are the core channels. **WhatsApp is optional and never blocks anything**:
+if no provider is configured (Settings > Integrations) it is logged as `skipped`, and any WhatsApp
+error is isolated (it runs last, inside its own DB savepoint) so e-mail and in-app delivery always go out.
+Web push arrives in Phase 7.
 
 ## Useful commands
 

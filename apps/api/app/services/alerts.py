@@ -141,8 +141,6 @@ def dispatch_profile(db: Session, profile: KeywordProfile, kind: str, since_days
                 )
                 .on_conflict_do_nothing()
             )
-    if "whatsapp" in (profile.channels or []):
-        _whatsapp_nonblocking(db, profile, fresh, now)
     if "in_app" in (profile.channels or []):
         db.add(
             Notification(
@@ -156,6 +154,9 @@ def dispatch_profile(db: Session, profile: KeywordProfile, kind: str, since_days
             )
         )
     db.flush()
+    # WhatsApp last, after e-mail and in-app are already recorded (plan §7.11).
+    if "whatsapp" in (profile.channels or []):
+        _whatsapp_nonblocking(db, profile, fresh, now)
     return len(fresh)
 
 
@@ -165,6 +166,10 @@ def _whatsapp_nonblocking(db: Session, profile: KeywordProfile, fresh: list[Tend
     try:
         from app.services import settings_store
 
+        savepoint = db.begin_nested()  # a DB error here must not poison the caller's transaction
+    except Exception:  # noqa: BLE001
+        return
+    try:
         configured = bool(settings_store.get_raw(db, profile.org_id, "integrations").get("whatsapp_provider"))
         status, error = ("skipped", "WhatsApp provider not configured (optional channel)") if not configured else ("queued", None)
         for t in fresh[:MAX_DIGEST_ITEMS]:
@@ -174,8 +179,9 @@ def _whatsapp_nonblocking(db: Session, profile: KeywordProfile, fresh: list[Tend
                         kind="instant", recipients=[], subject=None, sent_at=now, status=status, error=error, is_demo=profile.is_demo)
                 .on_conflict_do_nothing()
             )
+        savepoint.commit()
     except Exception:  # noqa: BLE001 - must never block other channels
-        pass
+        savepoint.rollback()
 
 
 def dispatch_all(db: Session, frequency: str) -> dict[str, int]:
