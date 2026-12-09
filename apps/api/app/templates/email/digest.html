@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block content %}
+<p style="margin:0 0 6px 0;font-size:14px;">{{ intro }}</p>
+{% for group in groups %}
+<h2 style="font-size:15px;margin:20px 0 10px 0;color:#0F766E;">{{ group.name }} <span style="color:#64748B;font-weight:400;">({{ group.total }})</span></h2>
+{% for t in group.tenders %}{% set matched = group.matches.get(t.id|string, []) %}{% include "_tender_card.html" %}{% endfor %}
+{% if group.total > group.tenders|length %}
+<a href="{{ app_url }}/tenders" style="font-size:13px;color:#0F766E;">See all {{ group.total }} matches →</a>
+{% endif %}
+{% endfor %}
+{% endblock %}

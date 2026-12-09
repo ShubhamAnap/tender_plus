@@ -1,0 +1,5 @@
+{% extends "base.html" %}
+{% block content %}
+<p style="margin:0 0 16px 0;font-size:14px;">New tender matching your alert <b>{{ profile_name }}</b>:</p>
+{% for t in tenders %}{% set matched = matches.get(t.id|string, []) %}{% include "_tender_card.html" %}{% endfor %}
+{% endblock %}

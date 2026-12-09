@@ -1,0 +1,408 @@
+from __future__ import annotations
+
+import uuid
+from datetime import date, datetime
+from typing import Any, Literal
+
+from pydantic import BaseModel, EmailStr, Field
+
+from app.schemas.common import ORM, UserMini
+from app.schemas.tenders import TenderListItem
+
+# ---------------------------------------------------------------- alerts
+
+Frequency = Literal["instant", "hourly", "daily_digest", "weekly"]
+Channel = Literal["email", "whatsapp", "push", "in_app"]
+
+
+class ProfileBase(BaseModel):
+    name: str = Field(min_length=1, max_length=200)
+    include_keywords: list[str] = Field(default_factory=list)
+    exclude_keywords: list[str] = Field(default_factory=list)
+    match_mode: Literal["any", "all", "phrase"] = "any"
+    states: list[str] = Field(default_factory=list)
+    portals: list[str] = Field(default_factory=list)
+    buyers: list[str] = Field(default_factory=list)
+    categories: list[str] = Field(default_factory=list)
+    min_value: float | None = None
+    max_value: float | None = None
+    max_emd: float | None = None
+    min_days_to_deadline: int | None = Field(default=None, ge=0, le=365)
+    frequency: Frequency = "daily_digest"
+    channels: list[Channel] = Field(default_factory=lambda: ["email", "in_app"])
+    recipients: list[str] = Field(default_factory=list)
+    active: bool = True
+
+
+class ProfileCreate(ProfileBase):
+    pass
+
+
+class ProfileUpdate(BaseModel):
+    name: str | None = None
+    include_keywords: list[str] | None = None
+    exclude_keywords: list[str] | None = None
+    match_mode: Literal["any", "all", "phrase"] | None = None
+    states: list[str] | None = None
+    portals: list[str] | None = None
+    buyers: list[str] | None = None
+    categories: list[str] | None = None
+    min_value: float | None = None
+    max_value: float | None = None
+    max_emd: float | None = None
+    min_days_to_deadline: int | None = None
+    frequency: Frequency | None = None
+    channels: list[Channel] | None = None
+    recipients: list[str] | None = None
+    active: bool | None = None
+
+
+class ProfileOut(ProfileBase, ORM):
+    id: uuid.UUID
+    user: UserMini
+    matches_7d: int = 0
+    last_sent_at: datetime | None = None
+    created_at: datetime
+    is_demo: bool
+
+
+class PreviewOut(BaseModel):
+    matches_7d: int
+    matches_open: int
+    sample: list[TenderListItem]
+
+
+class TestSendOut(BaseModel):
+    ok: bool
+    recipients: list[str]
+    tenders: int
+    message: str
+
+
+class AlertLogOut(ORM):
+    id: uuid.UUID
+    profile_id: uuid.UUID
+    profile_name: str
+    tender_id: uuid.UUID | None
+    tender_title: str | None
+    channel: str
+    kind: str
+    recipients: list[str]
+    subject: str | None
+    sent_at: datetime | None
+    status: str
+    error: str | None
+    opened_at: datetime | None
+
+
+# ---------------------------------------------------------------- results / competitors
+
+
+class ResultSummary(BaseModel):
+    tender_id: uuid.UUID
+    tender_title: str
+    ref_no: str | None
+    buyer: str | None
+    state: str | None
+    portal: str
+    tender_value: float | None
+    result_date: datetime | None
+    bidders_count: int
+    l1_bidder_id: uuid.UUID | None
+    l1_bidder: str | None
+    l1_price: float | None
+    l2_price: float | None
+    our_rank: int | None
+    our_price: float | None
+    awarded_value: float | None
+    winner: str | None
+    is_demo: bool
+
+
+class ManualResultRow(BaseModel):
+    bidder_id: uuid.UUID | None = None
+    bidder_name: str | None = Field(default=None, max_length=300)
+    rank: int | None = Field(default=None, ge=1, le=200)
+    quoted_price: float | None = Field(default=None, ge=0)
+    technical_status: Literal["qualified", "disqualified", "unknown"] = "qualified"
+    is_winner: bool = False
+
+
+class ManualResultIn(BaseModel):
+    tender_id: uuid.UUID
+    rows: list[ManualResultRow] = Field(min_length=1, max_length=100)
+    awarded_value: float | None = None
+    award_date: date | None = None
+    source_url: str | None = None
+    replace_existing: bool = True
+
+
+class CompetitorListItem(BaseModel):
+    id: uuid.UUID
+    name: str
+    aliases: list[str]
+    state: str | None
+    is_us: bool
+    participated: int
+    wins: int
+    win_rate: float
+    avg_discount_pct: float | None
+    states_active: int
+    last_seen: datetime | None
+    is_demo: bool
+
+
+class Point(BaseModel):
+    label: str
+    value: float
+
+
+class SeriesPoint(BaseModel):
+    period: str
+    values: dict[str, float]
+
+
+class HeadToHead(BaseModel):
+    tender_id: uuid.UUID
+    tender_title: str
+    date: datetime | None
+    their_rank: int | None
+    their_price: float | None
+    our_rank: int | None
+    our_price: float | None
+    winner: str  # "them" | "us" | "other"
+    gap_pct: float | None
+
+
+class PriceHistoryPoint(BaseModel):
+    item: str
+    date: datetime | None
+    unit_price: float
+    rank: int | None
+    tender_id: uuid.UUID
+
+
+class CompetitorRecentResult(BaseModel):
+    tender_id: uuid.UUID
+    tender_title: str
+    buyer: str | None
+    date: datetime | None
+    rank: int | None
+    quoted_price: float | None
+    is_winner: bool
+
+
+class CompetitorProfile(BaseModel):
+    id: uuid.UUID
+    name: str
+    normalised_name: str
+    aliases: list[str]
+    gstin: str | None
+    state: str | None
+    is_us: bool
+    notes: str | None
+    is_demo: bool
+    participated: int
+    wins: int
+    win_rate: float
+    avg_discount_pct: float | None
+    total_won_value: float
+    timeline: list[SeriesPoint]
+    head_to_head: list[HeadToHead]
+    h2h_summary: dict[str, float]
+    top_buyers: list[Point]
+    states: list[Point]
+    categories: list[Point]
+    price_history: list[PriceHistoryPoint]
+    recent: list[CompetitorRecentResult]
+
+
+class MergeIn(BaseModel):
+    target_id: uuid.UUID
+    source_ids: list[uuid.UUID] = Field(min_length=1)
+
+
+class MergeSuggestion(BaseModel):
+    a_id: uuid.UUID
+    a_name: str
+    b_id: uuid.UUID
+    b_name: str
+    similarity: float
+
+
+class CompetitorUpdate(BaseModel):
+    name: str | None = None
+    aliases: list[str] | None = None
+    gstin: str | None = None
+    state: str | None = None
+    notes: str | None = None
+
+
+# ---------------------------------------------------------------- results queue
+
+
+class QueueItemOut(BaseModel):
+    id: uuid.UUID
+    tender: TenderListItem
+    url: str
+    reason: str
+    status: str
+    assignee: UserMini | None
+    captured_at: datetime | None
+    created_at: datetime
+    is_demo: bool
+
+
+class ParsedRow(BaseModel):
+    rank: int | None
+    bidder_name: str
+    quoted_price: float | None
+    technical_status: str = "qualified"
+    matched_bidder_id: uuid.UUID | None = None
+    matched_bidder_name: str | None = None
+
+
+class ParseOut(BaseModel):
+    rows: list[ParsedRow]
+    warnings: list[str]
+
+
+class CaptureIn(BaseModel):
+    rows: list[ParsedRow] = Field(min_length=1)
+    awarded_value: float | None = None
+    html: str | None = None
+
+
+class QueueAssignIn(BaseModel):
+    assigned_to: uuid.UUID | None
+
+
+class BulkIdsIn(BaseModel):
+    ids: list[uuid.UUID] = Field(min_length=1)
+
+
+# ---------------------------------------------------------------- sources
+
+
+class SourceOut(ORM):
+    id: uuid.UUID
+    code: str
+    name: str
+    family: str
+    base_url: str
+    state: str | None
+    enabled: bool
+    schedule_cron: str | None
+    last_run_at: datetime | None
+    last_status: str | None
+    last_count: int | None
+    health: str
+    requires_india_ip: bool
+    config: dict[str, Any]
+    tenders_total: int = 0
+    tenders_7d: int = 0
+    is_demo: bool
+
+
+class SourceUpdate(BaseModel):
+    enabled: bool | None = None
+    schedule_cron: str | None = None
+    name: str | None = None
+    config: dict[str, Any] | None = None
+
+
+class SourceCreate(BaseModel):
+    name: str = Field(min_length=2, max_length=200)
+    base_url: str = Field(pattern=r"^https?://")
+    state: str | None = None
+    schedule_cron: str | None = "0 9,17 * * *"
+    selectors: dict[str, str] = Field(default_factory=dict)
+
+
+class SelectorTestIn(BaseModel):
+    url: str = Field(pattern=r"^https?://")
+    selectors: dict[str, str]
+
+
+class SelectorTestOut(BaseModel):
+    ok: bool
+    count: int
+    sample: list[dict[str, str | None]]
+    error: str | None = None
+
+
+class CrawlRunOut(ORM):
+    id: uuid.UUID
+    started_at: datetime
+    finished_at: datetime | None
+    status: str
+    items_new: int
+    items_updated: int
+    errors: int
+    log: str
+
+
+# ---------------------------------------------------------------- misc
+
+
+class SavedViewIn(BaseModel):
+    name: str = Field(min_length=1, max_length=200)
+    page: str = "tenders"
+    filters: dict[str, Any] = Field(default_factory=dict)
+    columns: list[str] = Field(default_factory=list)
+    is_default: bool = False
+
+
+class SavedViewOut(SavedViewIn, ORM):
+    id: uuid.UUID
+    created_at: datetime
+
+
+class NotificationOut(ORM):
+    id: uuid.UUID
+    kind: str
+    title: str
+    body: str | None
+    link: str | None
+    read_at: datetime | None
+    created_at: datetime
+
+
+class NotificationPage(BaseModel):
+    items: list[NotificationOut]
+    total: int
+    unread: int
+    page: int
+    page_size: int
+
+
+class SearchHit(BaseModel):
+    type: Literal["tender", "competitor", "buyer"]
+    id: uuid.UUID
+    title: str
+    subtitle: str | None = None
+
+
+class Lookups(BaseModel):
+    portals: list[dict[str, Any]]
+    states: list[str]
+    categories: list[str]
+    statuses: list[str]
+    stages: list[str]
+    users: list[UserMini]
+    keywords: list[str]
+    queue_pending: int
+    unread_notifications: int
+
+
+class SettingOut(BaseModel):
+    key: str
+    value: dict[str, Any]
+    updated_at: datetime | None = None
+
+
+class SmtpTestIn(BaseModel):
+    to: EmailStr
+
+
+__all__ = ["UserMini"]

@@ -1,0 +1,424 @@
+from __future__ import annotations
+
+import io
+import re
+import uuid
+import zipfile
+from datetime import date, datetime
+from typing import Annotated, Any
+
+from fastapi import APIRouter, Depends, Query, Request
+from fastapi.responses import Response
+from sqlalchemy import func, or_, select
+from sqlalchemy.orm import selectinload
+
+from app.core.config import IST, get_settings
+from app.core.deps import DB, CurrentUser, Editor, audit
+from app.core.errors import ApiError, not_found
+from app.models import (
+    AuditLog,
+    BidResult,
+    BidTracking,
+    ExtractedFields,
+    ResultsQueueItem,
+    Tender,
+    TenderDocument,
+    TenderDuplicate,
+    TenderNote,
+    User,
+)
+from app.schemas.common import Page
+from app.schemas.tenders import (
+    AuditOut,
+    BuyerOut,
+    CorrigendumOut,
+    DuplicateOut,
+    ExtractedOut,
+    ExtractedUpdate,
+    FacetBucket,
+    Facets,
+    NoteIn,
+    NoteOut,
+    PortalMini,
+    ResultRow,
+    SimilarTender,
+    TenderDetail,
+    TenderDocumentOut,
+    TenderFilters,
+    TenderListItem,
+    TrackIn,
+    TrackingOut,
+)
+from app.services.export import Column, build_workbook, xlsx_filename
+from app.services.filters import facet_counts, items_for_ids, list_statement, search_tenders, tender_conditions
+from app.services.pdf import make_pdf
+from app.services.tracking import create_tracking
+
+router = APIRouter(prefix="/tenders", tags=["tenders"])
+
+
+def _multi(values: list[str] | None) -> list[str]:
+    out: list[str] = []
+    for v in values or []:
+        out.extend(x.strip() for x in v.split(",") if x.strip())
+    return out
+
+
+def tender_filters(
+    q: str | None = None,
+    exclude: Annotated[list[str] | None, Query()] = None,
+    keywords: Annotated[list[str] | None, Query()] = None,
+    match_mode: str = "query",
+    state: Annotated[list[str] | None, Query()] = None,
+    district: Annotated[list[str] | None, Query()] = None,
+    portal: Annotated[list[str] | None, Query()] = None,
+    buyer: Annotated[list[str] | None, Query()] = None,
+    category: Annotated[list[str] | None, Query()] = None,
+    status: Annotated[list[str] | None, Query()] = None,
+    min_value: float | None = None,
+    max_value: float | None = None,
+    min_emd: float | None = None,
+    max_emd: float | None = None,
+    msme_exempt: bool | None = None,
+    deadline_from: date | None = None,
+    deadline_to: date | None = None,
+    published_from: date | None = None,
+    published_to: date | None = None,
+    relevance_min: int | None = None,
+    tracked: bool | None = None,
+    has_corrigendum: bool | None = None,
+    has_results: bool | None = None,
+    demo: bool | None = None,
+) -> TenderFilters:
+    return TenderFilters(
+        q=q,
+        exclude=_multi(exclude),
+        keywords=_multi(keywords),
+        match_mode=match_mode if match_mode in ("any", "all", "phrase", "query") else "query",  # type: ignore[arg-type]
+        state=_multi(state),
+        district=_multi(district),
+        portal=_multi(portal),
+        buyer=_multi(buyer),
+        category=_multi(category),
+        status=_multi(status),
+        min_value=min_value,
+        max_value=max_value,
+        min_emd=min_emd,
+        max_emd=max_emd,
+        msme_exempt=msme_exempt,
+        deadline_from=deadline_from,
+        deadline_to=deadline_to,
+        published_from=published_from,
+        published_to=published_to,
+        relevance_min=relevance_min,
+        tracked=tracked,
+        has_corrigendum=has_corrigendum,
+        has_results=has_results,
+        demo=demo,
+    )
+
+
+Filters = Annotated[TenderFilters, Depends(tender_filters)]
+
+
+@router.get("", response_model=Page[TenderListItem])
+def list_tenders(
+    user: CurrentUser,
+    db: DB,
+    f: Filters,
+    sort: str = "deadline",
+    page: Annotated[int, Query(ge=1)] = 1,
+    page_size: Annotated[int, Query(ge=1, le=500)] = 50,
+) -> dict[str, Any]:
+    items, total = search_tenders(db, f, user.org_id, sort, page, page_size)
+    return {"items": items, "total": total, "page": page, "page_size": page_size}
+
+
+@router.get("/facets", response_model=Facets)
+def facets(user: CurrentUser, db: DB, f: Filters) -> Facets:
+    raw = facet_counts(db, f, user.org_id)
+    return Facets(**{k: [FacetBucket(value=v, label=lab, count=n) for v, lab, n in rows] for k, rows in raw.items()})
+
+
+TENDER_COLUMNS = {
+    "ref_no": Column("ref_no", "Ref no", 22),
+    "title": Column("title", "Title", 60),
+    "buyer": Column("buyer", "Buyer", 36, getter=lambda t: t.buyer.name if t.buyer else None),
+    "portal": Column("portal", "Portal", 16, getter=lambda t: t.portal.name),
+    "state": Column("state", "State", 16),
+    "district": Column("district", "District", 16),
+    "category": Column("category", "Category", 12),
+    "tender_value": Column("tender_value", "Tender value (₹)", 18, "inr"),
+    "emd_amount": Column("emd_amount", "EMD (₹)", 14, "inr"),
+    "emd_exempt_msme": Column("emd_exempt_msme", "MSME exempt", 12, getter=lambda t: "Yes" if t.emd_exempt_msme else "No"),
+    "published_at": Column("published_at", "Published (IST)", 20, "date"),
+    "bid_end_at": Column("bid_end_at", "Bid deadline (IST)", 20, "date"),
+    "status": Column("status", "Status", 12),
+    "relevance_score": Column("relevance_score", "Relevance", 10, "int"),
+    "tracked_stage": Column("tracked_stage", "Tracker stage", 14),
+    "source_url": Column("source_url", "Official link", 16, "link"),
+    "is_demo": Column("is_demo", "Demo", 8, getter=lambda t: "DEMO" if t.is_demo else ""),
+}
+DEFAULT_EXPORT = ["ref_no", "title", "buyer", "portal", "state", "category", "tender_value", "emd_amount", "bid_end_at", "status", "relevance_score", "source_url", "is_demo"]
+
+
+@router.get("/export.xlsx", response_class=Response, responses={200: {"content": {"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {}}}})
+def export_tenders(
+    user: CurrentUser,
+    db: DB,
+    f: Filters,
+    request: Request,
+    sort: str = "deadline",
+    columns: Annotated[list[str] | None, Query()] = None,
+    limit: Annotated[int, Query(ge=1, le=20000)] = 5000,
+) -> Response:
+    conds = tender_conditions(f, user.org_id)
+    rows = db.execute(list_statement(conds, sort).limit(limit)).all()
+
+    class _Row:
+        def __init__(self, r: Any) -> None:
+            self.t = r[0]
+            self.tracked_stage = r.stage
+
+        def __getattr__(self, k: str) -> Any:
+            return getattr(self.t, k)
+
+    cols = [TENDER_COLUMNS[c] for c in (_multi(columns) or DEFAULT_EXPORT) if c in TENDER_COLUMNS]
+    data = build_workbook("Tenders", cols, (_Row(r) for r in rows), f.model_dump(mode="json") | {"sort": sort}, user.email)
+    audit(db, user, "export.tenders", "tender", None, {"rows": len(rows), "filters": f.model_dump(mode="json", exclude_defaults=True)}, request)
+    db.commit()
+    return Response(
+        data,
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": f'attachment; filename="{xlsx_filename("tenders")}"'},
+    )
+
+
+def _get_tender(db: DB, tender_id: uuid.UUID, org_id: uuid.UUID) -> Tender:
+    t = db.get(Tender, tender_id)
+    if t is None or t.org_id != org_id:
+        raise not_found("Tender")
+    return t
+
+
+@router.get("/{tender_id}", response_model=TenderDetail)
+def get_tender(tender_id: uuid.UUID, user: CurrentUser, db: DB) -> TenderDetail:
+    t = db.scalar(
+        select(Tender)
+        .options(selectinload(Tender.documents), selectinload(Tender.corrigenda), selectinload(Tender.results), selectinload(Tender.extracted))
+        .where(Tender.id == tender_id, Tender.org_id == user.org_id)
+    )
+    if t is None:
+        raise not_found("Tender")
+    base = items_for_ids(db, [t.id])[t.id]
+    l1 = next((r.quoted_price for r in t.results if r.rank == 1 and r.quoted_price), None)
+    results = []
+    for r in sorted(t.results, key=lambda r: (r.rank is None, r.rank or 0)):
+        row = ResultRow.model_validate(r)
+        if l1 and r.quoted_price is not None:
+            row.pct_above_l1 = round((float(r.quoted_price) - float(l1)) / float(l1) * 100, 2)
+        results.append(row)
+    dup_rows = db.execute(
+        select(TenderDuplicate, Tender)
+        .join(Tender, or_(
+            (TenderDuplicate.primary_id == tender_id) & (Tender.id == TenderDuplicate.duplicate_id),
+            (TenderDuplicate.duplicate_id == tender_id) & (Tender.id == TenderDuplicate.primary_id),
+        ))
+    ).all()
+    duplicates = [
+        DuplicateOut(id=o.id, title=o.title, portal=PortalMini.model_validate(o.portal), source_url=o.source_url, reason=d.reason, similarity=d.similarity)
+        for d, o in dup_rows
+    ]
+    queue_id = db.scalar(select(ResultsQueueItem.id).where(ResultsQueueItem.tender_id == t.id, ResultsQueueItem.status == "pending"))
+    return TenderDetail(
+        **base.model_dump(),
+        portal_tender_id=t.portal_tender_id,
+        description=t.description,
+        buyer_full=BuyerOut.model_validate(t.buyer) if t.buyer else None,
+        doc_fee=float(t.doc_fee) if t.doc_fee is not None else None,
+        bid_start_at=t.bid_start_at,
+        bid_open_at=t.bid_open_at,
+        prebid_at=t.prebid_at,
+        location=t.location,
+        fetched_at=t.fetched_at,
+        content_hash=t.content_hash,
+        documents=[TenderDocumentOut.model_validate(d) for d in t.documents],
+        corrigenda=[CorrigendumOut.model_validate(c) for c in t.corrigenda],
+        extracted=ExtractedOut.model_validate(t.extracted) if t.extracted else None,
+        results=results,
+        duplicates=duplicates,
+        tracking=TrackingOut.model_validate(t.tracking) if t.tracking else None,
+        queue_item_id=queue_id,
+    )
+
+
+@router.get("/{tender_id}/similar", response_model=list[SimilarTender])
+def similar(tender_id: uuid.UUID, user: CurrentUser, db: DB) -> list[SimilarTender]:
+    t = _get_tender(db, tender_id, user.org_id)
+    conds = [Tender.org_id == user.org_id, Tender.id != t.id]
+    same_buyer = Tender.buyer_id == t.buyer_id if t.buyer_id else None
+    same_tags = Tender.product_tags.overlap(t.product_tags) if t.product_tags else None
+    alt = [c for c in (same_buyer, same_tags) if c is not None]
+    if not alt:
+        return []
+    has_res = select(func.count(BidResult.id)).where(BidResult.tender_id == Tender.id).correlate(Tender).scalar_subquery()
+    rows = db.scalars(
+        select(Tender).where(*conds, or_(*alt)).order_by(has_res.desc(), Tender.published_at.desc()).limit(12)
+    ).all()
+    out = []
+    for s in rows:
+        win = db.scalar(select(BidResult).where(BidResult.tender_id == s.id, BidResult.is_winner.is_(True)))
+        reason = "Same buyer" if t.buyer_id and s.buyer_id == t.buyer_id else "Same product"
+        if t.buyer_id and s.buyer_id == t.buyer_id and set(s.product_tags or []) & set(t.product_tags or []):
+            reason = "Same buyer & product"
+        out.append(SimilarTender(
+            id=s.id, title=s.title, buyer=s.buyer.name if s.buyer else None, published_at=s.published_at,
+            tender_value=float(s.tender_value) if s.tender_value is not None else None, status=s.status,
+            winner=win.bidder.name if win else None,
+            winning_price=float(win.quoted_price) if win and win.quoted_price is not None else None,
+            reason=reason,
+        ))
+    return out
+
+
+@router.post("/{tender_id}/track", response_model=TrackingOut)
+def track(tender_id: uuid.UUID, body: TrackIn, user: Editor, db: DB, request: Request) -> BidTracking:
+    t = _get_tender(db, tender_id, user.org_id)
+    if t.tracking:
+        return t.tracking
+    tr = create_tracking(db, t, user, body.stage, body.owner_user_id)
+    audit(db, user, "tracking.create", "tender", t.id, {"stage": tr.stage}, request)
+    db.commit()
+    db.refresh(tr)
+    return tr
+
+
+@router.post("/{tender_id}/extract", response_model=ExtractedOut)
+def extract(tender_id: uuid.UUID, user: Editor, db: DB) -> ExtractedFields:
+    _get_tender(db, tender_id, user.org_id)
+    if not get_settings().anthropic_api_key:
+        raise ApiError(
+            503,
+            "AI extraction is not configured yet. Add a Claude API key in Settings → Integrations (Phase 3).",
+            "ai_not_configured",
+        )
+    raise ApiError(501, "AI extraction pipeline arrives in Phase 3", "not_implemented")
+
+
+@router.patch("/{tender_id}/extracted", response_model=ExtractedOut)
+def update_extracted(tender_id: uuid.UUID, body: ExtractedUpdate, user: Editor, db: DB, request: Request) -> ExtractedFields:
+    t = _get_tender(db, tender_id, user.org_id)
+    ex = t.extracted
+    if ex is None:
+        ex = ExtractedFields(tender_id=t.id, org_id=t.org_id, is_demo=t.is_demo, boq_items=[], key_dates={}, page_refs={})
+        db.add(ex)
+    data = body.model_dump(exclude_unset=True)
+    verify = data.pop("verify", False)
+    old = {k: getattr(ex, k) for k in data}
+    for k, v in data.items():
+        setattr(ex, k, v)
+    if verify:
+        ex.verified_by_user_id = user.id
+        ex.verified_at = datetime.now(IST)
+    audit(db, user, "extracted.update", "tender", t.id, {"fields": sorted(data), "verified": verify, "old": {k: str(v) for k, v in old.items()}}, request)
+    db.commit()
+    db.refresh(ex)
+    return ex
+
+
+@router.get("/{tender_id}/notes", response_model=list[NoteOut])
+def notes(tender_id: uuid.UUID, user: CurrentUser, db: DB) -> list[TenderNote]:
+    _get_tender(db, tender_id, user.org_id)
+    return list(db.scalars(select(TenderNote).where(TenderNote.tender_id == tender_id).order_by(TenderNote.created_at.desc())))
+
+
+@router.post("/{tender_id}/notes", response_model=NoteOut, status_code=201)
+def add_note(tender_id: uuid.UUID, body: NoteIn, user: Editor, db: DB) -> TenderNote:
+    from app.models import Notification
+
+    t = _get_tender(db, tender_id, user.org_id)
+    handles = {h.lower() for h in re.findall(r"@([\w.\-]+)", body.body)}
+    mentioned: list[User] = []
+    if handles:
+        for u in db.scalars(select(User).where(User.org_id == user.org_id, User.is_active.is_(True))):
+            first = u.name.split()[0].lower()
+            if first in handles or u.email.split("@")[0].lower() in handles:
+                mentioned.append(u)
+    note = TenderNote(tender_id=t.id, org_id=t.org_id, user_id=user.id, body=body.body, mentions=[str(u.id) for u in mentioned])
+    db.add(note)
+    for u in mentioned:
+        if u.id != user.id:
+            db.add(Notification(org_id=t.org_id, user_id=u.id, kind="system", title=f"{user.name} mentioned you", body=body.body[:200], link=f"/tenders/{t.id}?tab=activity"))
+    db.commit()
+    db.refresh(note)
+    return note
+
+
+@router.get("/{tender_id}/activity", response_model=list[AuditOut])
+def activity(tender_id: uuid.UUID, user: CurrentUser, db: DB) -> list[AuditLog]:
+    _get_tender(db, tender_id, user.org_id)
+    return list(
+        db.scalars(select(AuditLog).where(AuditLog.entity_id == str(tender_id)).order_by(AuditLog.created_at.desc()).limit(100))
+    )
+
+
+@router.post("/{tender_id}/results-queue", response_model=dict)
+def send_to_queue(tender_id: uuid.UUID, user: Editor, db: DB, request: Request) -> dict[str, Any]:
+    t = _get_tender(db, tender_id, user.org_id)
+    existing = db.scalar(select(ResultsQueueItem).where(ResultsQueueItem.tender_id == t.id, ResultsQueueItem.status == "pending"))
+    if existing:
+        return {"id": str(existing.id), "created": False}
+    item = ResultsQueueItem(tender_id=t.id, org_id=t.org_id, url=t.source_url or t.portal.base_url, reason="captcha", is_demo=t.is_demo)
+    db.add(item)
+    db.flush()
+    audit(db, user, "results_queue.add", "tender", t.id, None, request)
+    db.commit()
+    return {"id": str(item.id), "created": True}
+
+
+def document_bytes(doc: TenderDocument, t: Tender) -> bytes:
+    """Phase 0: demo documents are generated placeholder PDFs; real files come from S3 in Phase 1+."""
+    lines = [
+        doc.name,
+        f"Tender: {t.title[:90]}",
+        f"Ref no: {t.ref_no or '-'}",
+        f"Buyer: {t.buyer.name if t.buyer else '-'}",
+        f"Portal: {t.portal.name}",
+        f"Document type: {doc.kind.upper()}",
+        "",
+        "This is a DEMO placeholder document generated by TenderPulse.",
+        "Real tender documents are downloaded from the official portal in Phase 1+.",
+        f"Official link: {t.source_url}",
+    ]
+    if t.extracted and doc.kind == "boq":
+        lines += ["", "Bill of quantities:"] + [f"  {i.get('item')}  -  {i.get('qty')} {i.get('unit', '')}" for i in t.extracted.boq_items]
+    pages = [lines] + [[f"{doc.name} - page {p}", "", "Placeholder page."] for p in range(2, (doc.pages or 1) + 1)][:5]
+    return make_pdf(pages)
+
+
+@router.get("/{tender_id}/documents.zip", response_class=Response, responses={200: {"content": {"application/zip": {}}}})
+def documents_zip(tender_id: uuid.UUID, user: CurrentUser, db: DB) -> Response:
+    t = _get_tender(db, tender_id, user.org_id)
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
+        for d in t.documents:
+            name = re.sub(r"[^\w.\- ]+", "_", d.name)
+            zf.writestr(name if name.lower().endswith(".pdf") else name + ".pdf", document_bytes(d, t))
+    safe = re.sub(r"[^\w\-]+", "_", t.ref_no or str(t.id))[:60]
+    return Response(buf.getvalue(), media_type="application/zip", headers={"Content-Disposition": f'attachment; filename="{safe}_documents.zip"'})
+
+
+@router.get("/{tender_id}/export.xlsx", response_class=Response)
+def export_one(tender_id: uuid.UUID, user: CurrentUser, db: DB) -> Response:
+    t = _get_tender(db, tender_id, user.org_id)
+    item = items_for_ids(db, [t.id])[t.id]
+    rows = [{"field": k, "value": v} for k, v in [
+        ("Title", t.title), ("Ref no", t.ref_no), ("Buyer", item.buyer.name if item.buyer else None), ("Portal", t.portal.name),
+        ("State", t.state), ("Tender value (₹)", item.tender_value), ("EMD (₹)", item.emd_amount),
+        ("Bid deadline (IST)", t.bid_end_at.astimezone(IST).strftime("%d %b %Y %I:%M %p") if t.bid_end_at else None),
+        ("Status", t.status), ("Official link", t.source_url), ("Demo", "DEMO" if t.is_demo else ""),
+    ]]
+    results = [{"field": f"L{r.rank}" if r.rank else "Bidder", "value": f"{r.bidder.name} — {r.quoted_price}"} for r in t.results]
+    data = build_workbook("Tender", [Column("field", "Field", 24), Column("value", "Value", 80)], rows + results, {"tender_id": str(t.id)}, user.email)
+    return Response(data, media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                    headers={"Content-Disposition": f'attachment; filename="{xlsx_filename("tender")}"'})

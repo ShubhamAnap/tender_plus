@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block content %}
+<p style="margin:0 0 12px 0;font-size:14px;">A corrigendum was published for a tender you track:</p>
+<div style="font-size:15px;font-weight:600;margin-bottom:12px;">{{ tender.title }}</div>
+<table role="presentation" width="100%" cellpadding="8" cellspacing="0" style="font-size:13px;border:1px solid #E2E8F0;border-radius:8px;">
+  <tr style="background:#F8FAFC;"><th align="left">Field</th><th align="left">Old</th><th align="left">New</th></tr>
+  {% for c in changes %}
+  <tr><td>{{ c.field }}</td><td style="color:#DC2626;text-decoration:line-through;">{{ c.old }}</td><td style="color:#16A34A;font-weight:600;">{{ c.new }}</td></tr>
+  {% endfor %}
+</table>
+<p><a href="{{ app_url }}/tenders/{{ tender.id }}?tab=corrigenda" style="color:#0F766E;font-weight:600;">Open in TenderPulse →</a></p>
+{% endblock %}

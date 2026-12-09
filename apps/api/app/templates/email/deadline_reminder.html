@@ -1,0 +1,5 @@
+{% extends "base.html" %}
+{% block content %}
+<p style="margin:0 0 16px 0;font-size:14px;">Reminder: <b>{{ days }} day{{ '' if days == 1 else 's' }}</b> left to bid on this tracked tender (stage: {{ stage }}).</p>
+{% set matched = [] %}{% set t = tender %}{% include "_tender_card.html" %}
+{% endblock %}
