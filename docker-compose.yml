@@ -1,0 +1,54 @@
+name: tenderpulse
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: tenderpulse
+      POSTGRES_PASSWORD: tenderpulse
+      POSTGRES_DB: tenderpulse
+      TZ: Asia/Kolkata
+    ports:
+      # 5434 on the host because a local PostgreSQL often already uses 5432 and another project uses 5433 on Windows.
+      - "5434:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./infra/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tenderpulse"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    ports:
+      - "6380:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      retries: 20
+
+  # S3-compatible object storage. MinIO images are no longer published publicly, so we use
+  # SeaweedFS (Apache-2.0). In dev it accepts any access/secret key (no identities configured).
+  s3:
+    image: chrislusf/seaweedfs:latest
+    restart: unless-stopped
+    command: server -dir=/data -s3 -s3.port=9000 -master.volumeSizeLimitMB=1024
+    ports:
+      - "9000:9000"
+    volumes:
+      - s3data:/data
+
+  mailpit:
+    image: axllent/mailpit:latest
+    restart: unless-stopped
+    ports:
+      - "1025:1025"   # SMTP
+      - "8025:8025"   # Web UI -> http://localhost:8025
+
+volumes:
+  pgdata:
+  s3data:

@@ -1,0 +1,14 @@
+# Portal registry. Phase 0: these rows are mirrored into `source_portal` by the demo seed.
+# URLs must be re-verified against the live site before a spider is enabled (Phase 1/2).
+# family: gem | gepnic | cppp | html_list | tenderwizard | manual | apify
+portals:
+  - { code: gem,        name: "GeM",                       family: gem,       base_url: "https://bidplus.gem.gov.in",       state: null,             schedule: "0 */2 * * *", requires_india_ip: true }
+  - { code: cppp,       name: "CPPP (eprocure.gov.in)",    family: cppp,      base_url: "https://eprocure.gov.in/cppp",     state: null,             schedule: "30 */3 * * *" }
+  - { code: up_nic,     name: "Uttar Pradesh e-Tender",    family: gepnic,    base_url: "https://etender.up.nic.in",        state: "Uttar Pradesh",  schedule: "15 */4 * * *" }
+  - { code: jh_nic,     name: "Jharkhand Tenders",         family: gepnic,    base_url: "https://jharkhandtenders.gov.in",  state: "Jharkhand",      schedule: "20 */4 * * *" }
+  - { code: mp_nic,     name: "MP Tenders",                family: gepnic,    base_url: "https://mptenders.gov.in",         state: "Madhya Pradesh", schedule: "25 */4 * * *" }
+  - { code: mh_nic,     name: "Maharashtra Tenders",       family: gepnic,    base_url: "https://mahatenders.gov.in",       state: "Maharashtra",    schedule: "35 */4 * * *" }
+  - { code: upneda,     name: "UPNEDA",                    family: html_list, base_url: "https://upneda.org.in",            state: "Uttar Pradesh",  schedule: "0 9,17 * * *" }
+  - { code: jreda,      name: "JREDA",                     family: html_list, base_url: "https://jreda.com/Tender_c",       state: "Jharkhand",      schedule: "10 9,17 * * *" }
+  - { code: seci,       name: "SECI",                      family: html_list, base_url: "https://www.seci.co.in",           state: null,             schedule: "20 9,17 * * *" }
+  - { code: manual,     name: "Manual entry",              family: manual,    base_url: "",                                 state: null,             schedule: null }

@@ -1,0 +1,413 @@
+# TenderPulse — Tender Alert & Analytics Software
+### Master build plan for Claude Code (VS Code). Put this file in the project root as `CLAUDE.md` (or keep it as `docs/MASTER_PLAN.md` and point `CLAUDE.md` to it).
+
+> **For Claude:** this is the single source of truth. Read the whole file before writing code. Build **phase by phase** (section 14). At the end of every phase: run the app and the tests, update the checklist in section 14, and summarise what works and what doesn't. Never skip the verification step. Ask before adding any paid service.
+
+---
+
+## 1. Context
+
+**Owner:** Enertech UPS (UPS, batteries, lithium/BESS, solar inverters, solar systems, power electronics).
+**Problem:** Relevant government tenders are spread across GeM, CPPP, ~27 state NIC portals, agency websites (UPNEDA, JREDA, other State Nodal Agencies), PSU portals and private company sites. The team misses tenders, misses corrigenda/deadline changes, and has no history of who won what at which price.
+**Goal:** An internal web app (later also mobile) that:
+1. Collects tenders from every reachable source automatically, keeping the official link + a snapshot so data is verifiable.
+2. Sends keyword-based email alerts (and later WhatsApp/push).
+3. Shows tender documents, eligibility, EMD, tender value, deadlines and corrigendum history.
+4. Tracks bids internally (pipeline from identified to won/lost).
+5. Stores bid results: L1/L2/L3… rankings, bidder names, quoted prices, winner, awarded value.
+6. Provides competitor analysis and historical price intelligence.
+7. Has advanced filters, Excel export and a world-class dashboard UI.
+
+**Fixed decisions:**
+- Internal tool first (single organisation, multiple users with roles). Design the code so multi-tenant SaaS is possible later (`org_id` on all business tables).
+- **CAPTCHAs are never solved automatically.** CAPTCHA-gated pages (CPPP AOC, NIC "Tender Status") go into a *human-in-the-loop queue*, or come from a paid feed (Apify).
+- Web first, then mobile (Expo/React Native) using the **same API and shared TypeScript types**. Also make the web app an installable PWA.
+
+---
+
+## 2. Research summary — existing open-source / paid options
+
+No complete open-source product exists. Reuse these:
+
+| Resource | Type | How we use it |
+|---|---|---|
+| https://github.com/CivicDataLab/assam-tenders-data | Open source (Scrapy, NIC portal scraper) | Reference for the GePNIC spider (look at `code/scraper`) |
+| https://github.com/CivicDataLab/himachal-pradesh-health-procurement-OCDS | Open source (Scrapy + OCDS conversion) | Reference for data model / OCDS export |
+| https://github.com/switchr24/mcp-india-tenders | Open source MCP server, OCDS-format Indian tenders | Reference only |
+| https://github.com/open-contracting/ocds-index / OCDS standard (https://standard.open-contracting.org) | Open standard | Our `tender`/`award` fields map to OCDS so we can export it |
+| https://kingfisher-collect.readthedocs.io | Open source Scrapy framework for procurement data | Spider patterns, retry and politeness settings |
+| Apify `automatic/gem-bid-results` | Paid (~$4 / 1,000 results) | GeM L1/L2/L3 + seller prices fallback feed |
+| Apify `ironlabs/gepnic-tenders` | Paid | CPPP + ~27 state NIC portals fallback feed |
+| Apify `jungle_synthesizer/india-eprocure-tender-scraper` | Paid | CPPP organisation-wise listing (no CAPTCHA) |
+| Apify `foxlabs/india-government-tenders` | Paid | GeM + CPPP + states combined feed |
+| Tender247, BidAssist, TenderTiger, TendersAgent | Commercial SaaS | UX benchmarks only |
+
+---
+
+## 3. Data sources and what is possible
+
+| Source | URL | New tenders + docs | Corrigendum | Results (L1/L2/L3, names, prices) | Method |
+|---|---|---|---|---|---|
+| GeM | https://bidplus.gem.gov.in | Yes (public list + bid PDF) | Yes | **Yes, public result pages** (`/bidding/bid/getBidResultView/{id}`) | Playwright; **needs Indian IP** |
+| CPPP | https://eprocure.gov.in/cppp | Yes, via org-wise listing (no CAPTCHA) | Yes | AOC behind CAPTCHA → human queue / Apify | Scrapy |
+| State NIC GePNIC portals (one template) | e.g. https://etender.up.nic.in, https://jharkhandtenders.gov.in, https://mptenders.gov.in, https://mahatenders.gov.in, https://eproc.rajasthan.gov.in, https://wbtenders.gov.in, https://hptenders.gov.in, https://eproc.punjab.gov.in, https://etenders.hry.nic.in, https://tntenders.gov.in, https://kppp.karnataka.gov.in (non-NIC), https://etenders.kerala.gov.in, https://eproc.bihar.gov.in (check), https://govtprocurement.delhi.gov.in, https://pmgsytenders.gov.in, https://defproc.gov.in | Yes ("Tenders by Organisation" / "Latest Tenders") | Yes | "Tender Status"/AOC usually CAPTCHA → human queue | One Scrapy spider class + per-portal config. **Verify each URL at build time and store the list in `portals.yaml`.** |
+| State energy agencies | https://upneda.org.in, https://jreda.com/Tender_c, other SNAs (HAREDA, MEDA, GEDA, KREDL, TEDA, etc.), SECI https://www.seci.co.in | Yes (HTML/PDF lists) | Partial | Rare | Generic "HTML list" spider with CSS selectors in config |
+| Other portals | Tenderwizard, nProcure (Gujarat), Telangana, AP eProcurement, IREPS (railways, login), PSU SAP Ariba (NTPC, BHEL, NHPC) | Mostly | Yes | Varies | Later phases, one adapter each |
+| Private tenders | Company tender pages, newspaper tender sections, RSS | Partial | — | No | Generic HTML spider + manual entry form |
+
+**Verifiability rule:** every record stores `source_url`, `source_portal`, `fetched_at`, `content_hash` and a raw snapshot (HTML/PDF) in object storage. The UI always shows an "Open on official portal" button and a "Last verified" time.
+
+**Politeness rule:** ≤1 request/second per portal, max concurrency 2, proper User-Agent `TenderPulseBot/1.0 (internal)`, respect robots.txt, back off on errors, cache unchanged pages by hash.
+
+---
+
+## 4. Tech stack
+
+| Layer | Choice | Why |
+|---|---|---|
+| Monorepo | **pnpm workspaces + Turborepo** | Web, mobile and shared types in one repo |
+| Web frontend | **Next.js 15 (App Router) + TypeScript + Tailwind CSS v4 + shadcn/ui + Radix + lucide-react** | Fast, accessible, beautiful components |
+| Data fetching | TanStack Query + **TanStack Table** (virtualised tables) | Big tender lists |
+| Charts | **Recharts** (or Tremor) | Analytics |
+| Forms | react-hook-form + zod | Settings and filter forms |
+| State (URL) | `nuqs` (filters stored in URL query) | Shareable filtered views |
+| Mobile (Phase 7) | **Expo (React Native) + Expo Router + NativeWind** | Reuses API + types; push notifications |
+| API | **Python 3.12 + FastAPI + SQLAlchemy 2 + Alembic + Pydantic v2** | Same language as scrapers |
+| Auth | FastAPI JWT (access + refresh), argon2 passwords; roles: admin, manager, analyst, viewer | Internal users |
+| DB | **PostgreSQL 16** + `pg_trgm` + full-text search (`tsvector`) | Search + analytics |
+| Queue/scheduler | **Celery + Redis + Celery Beat** | Crawls, alerts, extraction |
+| Scrapers | **Scrapy** (HTML) + **Playwright** (GeM/JS) | Standard tools |
+| PDF | `pdfplumber`, `pypdf`, Tesseract OCR (scanned) | Text extraction |
+| AI extraction | **Claude API** (`claude-sonnet-5-5`; `claude-haiku-5-5` for cheap classification) | EMD, eligibility, BOQ, relevance scoring |
+| Files | MinIO (S3-compatible) locally, S3/any S3 in production | Snapshots + documents |
+| Email | SMTP (Gmail/Workspace or Amazon SES) + **React Email** or Jinja2 HTML templates | Alerts |
+| Excel | `openpyxl` (styled sheets) | Exports |
+| Types sharing | OpenAPI → `openapi-typescript` generates `packages/api-client` | Web + mobile use same types |
+| Dev env | **Docker Compose** (postgres, redis, minio, mailpit) | One-command start on Windows |
+| Tests | pytest (API, spiders with saved HTML fixtures), Vitest + Playwright (web e2e) | Quality |
+| Hosting (later) | Indian VPS/cloud region (Mumbai) — required for GeM | Indian IP |
+
+---
+
+## 5. Repository structure
+
+```
+tenderpulse/
+├─ CLAUDE.md                     # this file (or pointer to docs/MASTER_PLAN.md)
+├─ docker-compose.yml            # postgres, redis, minio, mailpit
+├─ .env.example
+├─ turbo.json / pnpm-workspace.yaml / package.json
+├─ apps/
+│  ├─ web/                       # Next.js dashboard (PWA)
+│  │  ├─ app/(auth)/login
+│  │  ├─ app/(app)/dashboard
+│  │  ├─ app/(app)/tenders/[id]
+│  │  ├─ app/(app)/alerts
+│  │  ├─ app/(app)/tracker
+│  │  ├─ app/(app)/results
+│  │  ├─ app/(app)/competitors/[id]
+│  │  ├─ app/(app)/analytics
+│  │  ├─ app/(app)/results-queue
+│  │  ├─ app/(app)/sources
+│  │  ├─ app/(app)/settings/...
+│  │  ├─ components/ (ui/, tenders/, charts/, layout/)
+│  │  └─ lib/
+│  ├─ mobile/                    # Expo app (Phase 7)
+│  └─ api/                       # FastAPI
+│     ├─ app/main.py
+│     ├─ app/core/ (config, security, db)
+│     ├─ app/models/ (SQLAlchemy)
+│     ├─ app/schemas/ (Pydantic)
+│     ├─ app/routers/
+│     ├─ app/services/ (alerts, extraction, export, dedupe, analytics, normalise)
+│     ├─ app/workers/ (celery app, tasks, beat schedule)
+│     ├─ alembic/
+│     ├─ seed/ (demo data generator)
+│     └─ tests/
+├─ scrapers/
+│  ├─ tenderpulse_scrapers/spiders/ (gem.py, gem_results.py, gepnic.py, cppp.py, html_list.py)
+│  ├─ portals.yaml               # every portal: name, family, base_url, state, enabled, schedule
+│  ├─ pipelines.py               # normalise → dedupe → upsert via API/DB
+│  └─ tests/fixtures/            # saved HTML pages
+└─ packages/
+   ├─ api-client/                # generated TS types + fetch client
+   ├─ ui-tokens/                 # design tokens shared by web + mobile
+   └─ config/                    # eslint, tsconfig
+```
+
+---
+
+## 6. Data model (PostgreSQL)
+
+All tables have `id (uuid)`, `org_id`, `created_at` and `updated_at`.
+
+- **source_portal**: `name`, `family` (gem|gepnic|cppp|html_list|tenderwizard|manual|apify), `base_url`, `state`, `enabled`, `schedule_cron`, `last_run_at`, `last_status`, `last_count`, `health` (ok|warning|down).
+- **organisation** (buyer): `name`, `normalised_name`, `ministry`, `department`, `state`, `type` (central|state|psu|agency|private).
+- **tender**: `portal_id`, `buyer_id`, `ref_no`, `portal_tender_id`, `title`, `description`, `category` (goods|works|services), `product_tags[]`, `tender_value`, `emd_amount`, `emd_exempt_msme` (bool), `doc_fee`, `published_at`, `bid_start_at`, `bid_end_at`, `bid_open_at`, `prebid_at`, `location`, `state`, `district`, `status` (open|closed|cancelled|awarded|retendered), `source_url`, `content_hash`, `snapshot_key`, `relevance_score` (0–100), `search_vector` (tsvector), `fetched_at`, `last_verified_at`. Unique key: (`portal_id`, `portal_tender_id`). A dedupe link table, **tender_duplicate**, links the same tender seen on multiple portals.
+- **tender_document**: `tender_id`, `name`, `kind` (nit|boq|corrigendum|bid_doc|other), `url`, `storage_key`, `pages`, `text_extracted` (bool).
+- **corrigendum**: `tender_id`, `published_at`, `title`, `changes` (jsonb: field, old, new), `document_id`.
+- **extracted_fields**: `tender_id`, `emd`, `tender_value`, `turnover_req`, `experience_req`, `oem_required`, `msme_exemption`, `make_in_india_clause`, `bid_validity_days`, `performance_security_pct`, `boq_items` (jsonb), `key_dates` (jsonb), `eligibility_summary` (text), `confidence` (0–1), `model`, `verified_by_user_id`, `verified_at`.
+- **bidder** (competitor): `name`, `normalised_name`, `aliases[]`, `gstin`, `state`, `is_us` (bool, marks Enertech itself), `notes`.
+- **bid_result**: `tender_id`, `bidder_id`, `rank` (1 = L1), `quoted_price`, `technical_status` (qualified|disqualified|unknown), `is_winner`, `awarded_value`, `award_date`, `source` (scraped|manual|apify|queue), `source_url`.
+- **keyword_profile** (alert rule): `user_id`, `name`, `include_keywords[]`, `exclude_keywords[]`, `match_mode` (any|all|phrase), `states[]`, `portals[]`, `buyers[]`, `categories[]`, `min_value`, `max_value`, `max_emd`, `min_days_to_deadline`, `frequency` (instant|hourly|daily_digest|weekly), `channels[]` (email|whatsapp|push|in_app), `recipients[]`, `active`.
+- **alert_log**: `profile_id`, `tender_id`, `channel`, `sent_at`, `status`, `opened_at`.
+- **bid_tracking**: `tender_id`, `stage` (identified|reviewing|go|no_go|preparing|submitted|tech_eval|fin_eval|won|lost|cancelled), `owner_user_id`, `our_quote`, `decision_reason`, `notes`, `checklist` (jsonb), `reminders` (jsonb).
+- **results_queue_item**: `tender_id`, `url`, `reason` (captcha|login), `status` (pending|captured|skipped), `assigned_to`, `captured_html_key`.
+- **saved_view**: `user_id`, `name`, `page`, `filters` (jsonb), `columns` (jsonb), `is_default`.
+- **user**: `name`, `email`, `password_hash`, `role`, `phone`, `timezone` (default Asia/Kolkata), `notification_prefs` (jsonb), `theme`.
+- **audit_log**, **crawl_run** (portal_id, started, finished, items_new, items_updated, errors, log).
+
+Indexes: GIN on `search_vector` and the trigram on `title`; btree on `bid_end_at`, `state`, `status`, `portal_id`; `bid_result(bidder_id, tender_id)`.
+
+---
+
+## 7. Core services and logic
+
+1. **Ingestion pipeline:** spider item → normalise (dates to IST, amounts to INR numeric, "Rs. 1.5 Lakh"/"₹ 2,00,000"/"1.2 Cr" parser) → hash → upsert → if changed, write a corrigendum diff → queue document download → queue extraction → queue alert matching.
+2. **Dedupe:** same `ref_no` + buyer, or trigram title similarity > 0.85 + same deadline date → mark as duplicate, keep the richest record as primary.
+3. **Relevance scoring:** a keyword + synonym dictionary for Enertech (UPS, online UPS, inverter, battery, SMF/VRLA, lithium, LiFePO4, BESS, energy storage, solar, PV, rooftop, off-grid, hybrid inverter, PCU, charge controller, power backup, stabiliser, servo, isolation transformer, battery bank, EV charger) + optional Claude Haiku yes/no score for the top candidates. Stored as `relevance_score`.
+4. **Document extraction (Claude):** extract text → send it to Claude with a strict JSON schema → validate with Pydantic → store with a confidence score. Show "AI-extracted, verify" badges until a user verifies it. Never invent values; use `null` if not found and include the page reference for each field.
+5. **Alert engine:** on each new/updated tender, match all active profiles (Postgres full-text + filters). Instant sends now; digests are batched by Celery Beat (daily 8:00 IST, weekly Monday 8:00 IST). Deadline reminders go out at 7 days, 3 days and 1 day for tracked tenders. Corrigendum alerts go to the owners of tracked tenders. Never send the same tender twice for the same profile.
+6. **Bidder normalisation:** strip "M/s", "Pvt", "Private", "Ltd", "Limited", punctuation and case, then do a trigram match → suggest merges in the UI; admins confirm.
+7. **Analytics:** materialised views refreshed nightly: competitor win rate, average discount (L1 vs estimated value), L1–L2 gap, wins by buyer/state/category, monthly tender volume and value, price per unit for normalised BOQ items.
+8. **Excel export:** any table view → styled `.xlsx` (frozen header, filters, INR number format, hyperlinked source URL, a second sheet with the applied filters and export time).
+9. **Results queue:** for CAPTCHA pages, users click "Open portal" (new tab), solve the CAPTCHA themselves, then save the page (Ctrl+S) and upload it, or paste the HTML. The parser extracts bidders, ranks and prices, the user reviews them, and then saves.
+10. **Source health:** each crawl writes a `crawl_run`. If 0 items in 2 consecutive runs, or if the error rate is over 30%, the portal shows as `warning`/`down` and an admin email is sent.
+
+---
+
+## 8. API (FastAPI) — main endpoints
+
+```
+POST /auth/login, /auth/refresh, /auth/logout ; GET /auth/me
+GET  /tenders?q=&state=&portal=&buyer=&category=&status=&min_value=&max_value=&max_emd=&deadline_from=&deadline_to=&relevance_min=&tracked=&sort=&page=&page_size=
+GET  /tenders/{id} (incl. documents, corrigenda, extracted_fields, results, duplicates, tracking)
+POST /tenders/{id}/track ; PATCH /tracking/{id} ; GET /tracking?stage=
+POST /tenders/{id}/extract (re-run AI) ; PATCH /tenders/{id}/extracted (verify/edit)
+GET  /tenders/export.xlsx?<same filters>
+GET/POST/PATCH/DELETE /alerts/profiles ; POST /alerts/profiles/{id}/test ; GET /alerts/log
+GET  /results?bidder=&buyer=&state=&from=&to= ; POST /results (manual) ; GET /results/export.xlsx
+GET  /competitors ; GET /competitors/{id} ; POST /competitors/merge
+GET  /analytics/overview ; /analytics/competitors ; /analytics/prices?item= ; /analytics/buyers
+GET  /results-queue ; POST /results-queue/{id}/capture (upload HTML) ; POST /results-queue/{id}/skip
+GET  /sources ; PATCH /sources/{id} ; POST /sources/{id}/run ; GET /sources/{id}/runs
+GET/POST/PATCH /users (admin) ; GET/PATCH /settings/* ; GET/POST /saved-views
+GET  /health
+```
+Return paginated `{items, total, page, page_size}`. Every error is `{detail, code}`.
+
+---
+
+## 9. UI/UX design system (target: 10/10)
+
+**Principles:** clarity over decoration; the most important info (deadline, value, EMD, relevance) is visible without clicking; keyboard-first for power users; every number is formatted for India; every record links to its official source; fast (lists under 200 ms with virtualisation); fully responsive; light + dark mode; WCAG 2.1 AA.
+
+**Brand & tokens** (in `packages/ui-tokens`, used by Tailwind and NativeWind):
+- Primary: Deep Teal `#0F766E` (hover `#115E59`) — "energy/trust". Accent: Amber `#F59E0B` (urgency, highlights).
+- Neutrals: Slate scale (`#0F172A` … `#F8FAFC`). Backgrounds: light `#F8FAFC`, cards `#FFFFFF`; dark `#0B1220`, cards `#111827`.
+- Status: success `#16A34A`, warning `#D97706`, danger `#DC2626`, info `#2563EB`.
+- Deadline chips: >7 days slate, 3–7 days amber, <3 days red, closed grey (strikethrough).
+- Rank colours: L1 gold `#CA8A04`, L2 silver `#64748B`, L3 bronze `#B45309`.
+- Typography: **Inter** (UI), **JetBrains Mono** (ref numbers, amounts in tables, tabular-nums). Sizes 12/13/14/16/20/24/30. Default body 14px.
+- Radius 10px cards, 8px inputs; shadows subtle (`shadow-sm`); 4px spacing grid; content max width 1440px.
+- Formatting: INR as `₹12,45,000` and short `₹12.45 L` / `₹3.2 Cr`; dates `09 Dec 2026, 3:00 PM IST`; relative times "in 2 days".
+- Icons: lucide-react. Motion: 150–200 ms ease-out; respect `prefers-reduced-motion`.
+
+**App shell:**
+- Left sidebar (collapsible, icons + labels): Dashboard, Tenders, My Alerts, Bid Tracker, Results, Competitors, Analytics, Results Queue (badge count), Sources, Settings.
+- Top bar: global search (**Ctrl+K command palette**: search tenders/competitors/buyers, jump to pages, run actions), a "New alert" button, a notifications bell (in-app feed), a theme toggle and the user menu.
+- Mobile web: the sidebar becomes a bottom tab bar (Dashboard, Tenders, Tracker, Alerts, More).
+- Empty states with an illustration + a clear action; skeleton loaders; toast notifications (sonner); confirm dialogs for destructive actions; an error boundary with "Retry".
+
+**Keyboard shortcuts:** `Ctrl+K` palette, `/` focus search, `j/k` move in lists, `Enter` open, `t` track tender, `e` export, `f` open filters, `?` shortcuts help.
+
+---
+
+## 10. Screens (all views)
+
+1. **Login** — email + password, "remember me", forgot password (email reset link), brand panel on the left.
+2. **Dashboard**
+   - KPI cards: New relevant tenders today, Closing in 7 days (tracked), Total open value matching my profiles, Win rate (last 12 months), Results pending in the queue.
+   - "Closing soon" list (tracked tenders with countdown chips).
+   - "New for you" feed (top relevance, with match keywords highlighted).
+   - Charts: tenders per week by portal (stacked bar), value by state (India choropleth map or bar), our win/loss trend (line).
+   - Source health strip (green/amber/red dot per portal family).
+3. **Tenders (Explorer)** — the main screen.
+   - Left filter panel (collapsible, counts beside options): keyword (with include/exclude chips), relevance slider, portal, state → district, buyer/organisation (async search), category, value range (₹ slider + inputs), EMD range + "MSME exempt" toggle, deadline range (quick: today/7d/30d), published date, status, "tracked only", "has corrigendum", "has results".
+   - Top: result count, active filter chips (removable), sort (deadline asc, newest, value, relevance), view toggle **Table / Cards / Calendar**, column chooser, "Save view", "Export Excel", "Create alert from these filters".
+   - Table columns: ★ track, relevance badge, title (bold) + buyer (muted), portal logo chip, state, value, EMD, deadline chip, status, corrigendum icon, docs count. Row hover shows quick actions (track, open source, copy ref).
+   - A right-side **preview drawer** on row click (summary without leaving the list); `Enter` opens the full page.
+   - Calendar view: deadlines by day.
+4. **Tender detail**
+   - Header: title, ref no (copy), buyer, portal chip, status, a big deadline countdown, value, EMD, buttons: Track / Change stage, Open on official portal, Download all docs (zip), Export.
+   - Tabs: **Overview** (key facts grid, description, location, key dates timeline), **Eligibility** (AI-extracted fields with page references, confidence and a "Verify" button; editable), **Documents** (list + inline PDF viewer), **Corrigenda** (timeline with old → new diffs highlighted), **BOQ** (items table), **Results** (L1/L2/L3 table with rank medals, price, % above L1, winner badge; "Add result manually"; "Send to results queue"), **Similar & history** (past tenders from the same buyer/item with winners and prices), **Activity** (notes, comments with @mentions, audit trail).
+   - "Duplicates on other portals" note when relevant.
+5. **My Alerts (keyword profiles)**
+   - List of profiles (cards): name, keywords, filters summary, frequency, channels, a "matches in last 7 days" count, an active toggle.
+   - Create/edit (sheet or page): include keywords (chips + suggestions from the Enertech dictionary), exclude keywords, match mode, all the filters from the Explorer, frequency, channels, recipients (users or emails), a **live preview** ("23 tenders would match this week") and a "Send test email" button.
+   - Alert log tab: sent alerts with status.
+6. **Bid Tracker** — **Kanban** (Identified → Reviewing → Go/No-Go → Preparing → Submitted → Tech eval → Fin eval → Won/Lost) with drag-and-drop; also a list view. Cards show deadline chip, value, owner avatar and checklist progress. Card detail: owner, our quote, checklist (EMD paid, documents ready, OEM authorisation, etc.), reminders, notes, decision reason.
+7. **Results (historical)** — a table of all bid results: tender, buyer, date, L1 bidder + price, our rank/price, number of bidders, awarded value; filters by bidder/buyer/state/date/item; export.
+8. **Competitors**
+   - List: name, tenders participated, wins, win rate, average discount vs estimate, states active, last seen; search + sort.
+   - Competitor profile: KPIs, win/loss over time, **head-to-head vs Enertech** (both bid: who won, price gap), top buyers, states map, categories, price history per item, recent results, aliases, "Merge duplicates".
+9. **Analytics** — tabs: Market (volume/value trends by portal/state/category), Pricing (item price history with min/median/max bands, L1–L2 gap distribution), Buyers (top buyers by value, our win rate per buyer), Our performance (funnel identified → bid → won, reasons for no-go/loss). All charts support filters + export to PNG/Excel.
+10. **Results Queue** — a list of CAPTCHA/login-gated result pages with tender info. Actions: "Open portal" (new tab), "Upload saved page" / "Paste HTML" → parsed preview → confirm → saves `bid_result`. Assign to user; bulk skip.
+11. **Sources** — a table of all portals (from `portals.yaml` + DB): family, state, enabled toggle, schedule, last run, items, health; "Run now"; run history with logs; an "Add source" form (generic HTML list: URL + CSS selectors with a test button).
+12. **Settings**
+    - **Profile:** name, phone, timezone, avatar, password change, 2FA (TOTP, later).
+    - **Notifications:** per channel on/off, digest time, quiet hours, deadline reminder days (7/3/1 editable), corrigendum alerts on/off, in-app feed.
+    - **Appearance:** theme (light/dark/system), density (comfortable/compact), default view (table/cards), default landing page, number format (Lakh/Crore vs Million).
+    - **Company profile (used for eligibility matching):** company name, turnover per year, years in business, MSME/Udyam number status (yes/no — do not store the number unless needed), certifications (ISO, BIS, MNRE empanelment), OEM authorisations, product categories, past project values. Then the eligibility tab shows "You meet / don't meet" per criterion.
+    - **Keywords dictionary:** manage product keywords, synonyms and negative keywords used for relevance scoring.
+    - **Team & roles (admin):** invite users, roles, deactivate.
+    - **Integrations (admin):** SMTP settings + "send test", Claude API key, Apify token, WhatsApp/Telegram (later), webhook. Secrets are stored encrypted and shown masked.
+    - **Data & export:** default export columns, scheduled Excel report by email (weekly), data retention.
+    - **Audit log (admin).**
+13. **Notifications page / panel** — in-app feed with filters (alerts, corrigenda, deadlines, system), mark all read.
+14. **Help** — a shortcuts list, a "How data is collected" page explaining sources and verification.
+
+**Email templates:** instant alert (single tender card: title, buyer, value, EMD, deadline, matched keywords, buttons "View in TenderPulse" and "Official portal"); daily digest (grouped by profile, sorted by deadline, max 30 items with "see all" link); corrigendum alert (diff table); deadline reminder; weekly summary (new tenders, results, competitor wins). Mobile-responsive, light design with the brand teal header.
+
+---
+
+## 11. Mobile app plan (Phase 7)
+
+- Expo + Expo Router + NativeWind, using `packages/api-client` and `packages/ui-tokens`.
+- Screens: Login, Home (dashboard lite), Tenders list + filters (bottom sheet), Tender detail (tabs), Tracker (list by stage), Alerts (profiles toggle), Notifications, Settings.
+- Push notifications via Expo Notifications (store device tokens in a `push_token` table; the alert engine adds a `push` channel).
+- Offline: cache the last 200 tenders and the tracked list.
+- The web app must also be a PWA (manifest, icons, offline shell) so phones can install it before the native app exists.
+
+---
+
+## 12. Security & compliance
+
+- Do not solve CAPTCHAs automatically or bypass logins. Respect robots.txt and rate limits. Data is for internal use.
+- Passwords are hashed with argon2; JWT access tokens last 15 min, refresh tokens 7 days (httpOnly cookie); role checks on every router.
+- Secrets live only in `.env` (never committed); integration secrets in the DB are encrypted with a Fernet key.
+- Input validation via Pydantic/zod; SQLAlchemy params only; CORS restricted.
+- Audit log for logins, exports, settings changes and result edits.
+- GeM needs an Indian IP: in production, host in an Indian region; in development, flag GeM spiders as `requires_india_ip` and skip them gracefully with a clear log message if blocked.
+
+---
+
+## 13. Environment (`.env.example`)
+
+```
+DATABASE_URL=postgresql+psycopg://tenderpulse:tenderpulse@localhost:5432/tenderpulse
+REDIS_URL=redis://localhost:6379/0
+S3_ENDPOINT=http://localhost:9000
+S3_ACCESS_KEY=minioadmin
+S3_SECRET_KEY=minioadmin
+S3_BUCKET=tenderpulse
+JWT_SECRET=change-me
+FERNET_KEY=change-me
+SMTP_HOST=localhost
+SMTP_PORT=1025            # mailpit in dev, UI at http://localhost:8025
+SMTP_USER=
+SMTP_PASSWORD=
+MAIL_FROM="TenderPulse <alerts@example.com>"
+ANTHROPIC_API_KEY=
+CLAUDE_MODEL=claude-sonnet-5-5
+CLAUDE_FAST_MODEL=claude-haiku-5-5
+APIFY_TOKEN=
+APP_URL=http://localhost:3000
+API_URL=http://localhost:8000
+TZ=Asia/Kolkata
+```
+
+Dev start on Windows (PowerShell):
+```
+docker compose up -d
+cd apps/api; python -m venv .venv; .venv\Scripts\activate; pip install -r requirements.txt; alembic upgrade head; python -m seed.demo; uvicorn app.main:app --reload
+pnpm install; pnpm --filter web dev
+celery -A app.workers.celery_app worker -l info -P solo   # Windows needs -P solo
+celery -A app.workers.celery_app beat -l info
+```
+
+---
+
+## 14. Build phases (with acceptance criteria) — Claude updates the checkboxes
+
+### Phase 0 — Foundation + full UI with demo data (do this FIRST)
+Goal: the complete app looks and works end to end with **realistic seed data**, before any real scraping.
+- [ ] Monorepo, docker-compose (postgres, redis, minio, mailpit), `.env.example`, README with Windows commands.
+- [ ] FastAPI skeleton, all models + Alembic migration, auth with roles, `/health`.
+- [ ] Seed script: 300 realistic demo tenders (GeM, CPPP, UP, Jharkhand, MP, Maharashtra, UPNEDA, JREDA, SECI) for UPS/battery/solar/BESS and some irrelevant ones; corrigenda; documents (placeholder PDFs); 40 competitors with aliases; 150 bid results with L1–L5; 3 users (admin/manager/analyst); 4 alert profiles; 25 tracked tenders across stages. Clearly label the data as DEMO.
+- [ ] Design tokens + shadcn theme (light/dark), app shell, sidebar, top bar, command palette.
+- [ ] **All screens in section 10** built against the real API with demo data: Dashboard, Explorer (table/cards/calendar, filters, saved views, preview drawer), Tender detail (all tabs), Alerts (CRUD + live preview + test email to Mailpit), Tracker (kanban drag-drop), Results, Competitors (list + profile), Analytics, Results Queue (upload/paste flow with a sample HTML), Sources, Settings (all sections), Notifications, Login.
+- [ ] Excel export for tenders and results.
+- [ ] Responsive (mobile web bottom nav), dark mode, empty/loading/error states, keyboard shortcuts.
+- [ ] Tests: API pytest for tenders/filter/alerts/export; Playwright e2e: login → filter → open tender → track → create alert → export.
+- **Done when:** `docker compose up` + API + web run on Windows, all pages load with no console errors, Lighthouse accessibility ≥ 95, and the e2e test passes.
+
+### Phase 1 — GeM
+- [ ] GeM bid list spider (Playwright), bid PDF download, detail parse, status updates.
+- [ ] GeM results spider → `bid_result` (all ranks, sellers, prices).
+- [ ] Apify import adapter (GeM results + tenders) as a fallback.
+- [ ] Alert engine live (instant + daily digest) with real data; dedupe.
+- **Done when:** 10 closed GeM bids match the official result pages exactly; alerts are received in Mailpit/real inbox.
+
+### Phase 2 — CPPP + State NIC (GePNIC) + agencies
+- [ ] `portals.yaml` with all verified GePNIC portals; one configurable GePNIC spider.
+- [ ] CPPP org-wise spider; corrigendum detection with diffs.
+- [ ] Generic HTML list spider configured for UPNEDA, JREDA, SECI and other SNAs.
+- [ ] Source health monitoring + admin email.
+- **Done when:** each enabled portal has a passing fixture test and a successful live run; counts roughly match the portal's listing.
+
+### Phase 3 — Document intelligence
+- [ ] PDF text + OCR; Claude extraction with JSON schema + page references; verify UI; company-profile eligibility match.
+- [ ] Relevance scoring with dictionary + Haiku.
+- **Done when:** for 20 sample tenders, EMD/value/deadline extraction is ≥ 95% correct vs a manual check.
+
+### Phase 4 — Results queue + competitor intelligence
+- [ ] Parsers for CPPP/NIC result pages (uploaded HTML).
+- [ ] Bidder normalisation + merge UI; analytics materialised views; competitor profile with real data.
+
+### Phase 5 — Polish & ops
+- [ ] Scheduled weekly Excel report, audit log, backups, error tracking (Sentry optional), production Docker images, deploy guide (Indian region).
+
+### Phase 6 — More sources
+- [ ] Tenderwizard, nProcure, Telangana, AP, other PSUs; private tender sources + manual entry form.
+
+### Phase 7 — Mobile app
+- [ ] Expo app per section 11 + push notifications; PWA polish.
+
+---
+
+## 15. Rules for Claude while coding
+
+1. Work one phase at a time; within a phase, make small commits with clear messages.
+2. Before coding a spider, open the live portal page and save fixtures; never guess selectors.
+3. Never auto-solve CAPTCHAs, never bypass logins, keep rate limits.
+4. Never invent tender data in production code; demo/seed data must be clearly marked `is_demo = true` and be easy to wipe (`python -m seed.wipe_demo`).
+5. Type everything (TypeScript strict, Pydantic, mypy-friendly Python). Regenerate `packages/api-client` after API changes.
+6. Every screen must handle loading, empty, error and permission-denied states.
+7. Use the design tokens; no random colours or font sizes.
+8. After each phase: run the tests, run the app, check the browser console and update the checkboxes in section 14.
+9. Keep this file updated when decisions change (add a "Decision log" entry at the bottom).
+
+---
+
+## 16. First prompt to send to Claude in VS Code
+
+```
+Read CLAUDE.md fully. It is the master plan for TenderPulse, our internal tender alert & analytics software.
+
+Start with Phase 0 only (section 14): set up the monorepo, docker-compose, FastAPI with all models/migrations/auth, the demo seed data, and the complete Next.js UI for every screen in section 10 using the design system in section 9, working against the real API with the demo data. I am on Windows, so use PowerShell-friendly commands.
+
+Work in this order and show me progress after each step:
+1) Plan the files you will create, then scaffold the repo + docker-compose + .env.example + README.
+2) API: models, Alembic migration, auth, all endpoints in section 8 (real logic, demo data), Excel export.
+3) Seed script with realistic DEMO data (section 14, Phase 0).
+4) Web: design tokens, app shell, command palette, then each screen in section 10 one by one.
+5) Tests (pytest + Playwright e2e), then run everything and fix all errors.
+
+Do not build real scrapers yet. When Phase 0 is done, tick the checkboxes in section 14, tell me exactly how to run it, and wait for my go-ahead before Phase 1.
+```
+
+---
+
+## 17. Decision log
+- 2026-12-09: Internal tool for Enertech first; CAPTCHA pages via a human queue + paid feeds; web first (PWA), then Expo mobile; stack as in section 4.
