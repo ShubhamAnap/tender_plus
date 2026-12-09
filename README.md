@@ -101,7 +101,7 @@ The browser and the mobile app both reach the API at `https://<your-domain>/api`
    **Postgres URL (internal)** (`postgres://…`). Paste it as-is.
 4. **App.** Coolify → *New resource* → your Git repository → build pack **Docker Compose**,
    compose file `/docker-compose.prod.yml`.
-   - In the app settings, tick **Connect to Predefined Network**, so the app can reach the Coolify database.
+   - Leave **Connect to Predefined Network** unticked. The compose file already puts `api` and `worker` on Coolify's network to reach the database.
    - On the `web` service, set the domain to `https://tenders.yourdomain.com:3000`. 3000 is the container port; Coolify issues the HTTPS certificate.
 5. **Environment variables** (Coolify → app → *Environment Variables*). These are the only settings:
 

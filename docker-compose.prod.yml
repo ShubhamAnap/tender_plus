@@ -1,5 +1,6 @@
 # Production stack for Coolify (Hostinger VPS). See README → "Deploy on Hostinger with Coolify".
-# PostgreSQL is NOT in this file: it is a separate Coolify database resource, reached through DATABASE_URL.
+# PostgreSQL is NOT in this file: it is a separate Coolify database resource, reached through DATABASE_URL
+# over Coolify's "coolify" network (see networks at the bottom).
 # Only "web" gets a public domain; the browser and the mobile app reach the API through https://<domain>/api.
 name: tenderpulse
 
@@ -34,6 +35,7 @@ services:
         condition: service_healthy
     expose:
       - "8000"
+    networks: [default, coolify]
 
   # Scheduled jobs: alert e-mails (instant/hourly/daily/weekly) and bid-deadline reminders.
   worker:
@@ -56,6 +58,7 @@ services:
     depends_on:
       api:
         condition: service_healthy
+    networks: [default, coolify]
 
   # Internal job queue for the worker; not exposed, no settings needed.
   redis:
@@ -71,3 +74,11 @@ services:
 
 volumes:
   redis-data:
+
+networks:
+  default:
+  # Coolify's shared network, where the Coolify PostgreSQL lives. Only api and worker join it, so the
+  # service names (api, redis) keep working on the stack's own network.
+  # Do NOT tick "Connect to Predefined Network" in Coolify: it renames services and breaks those names.
+  coolify:
+    external: true
