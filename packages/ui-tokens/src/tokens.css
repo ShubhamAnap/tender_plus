@@ -1,0 +1,93 @@
+/* TenderPulse design tokens (master plan §9). Light is default; `.dark` on <html> switches. */
+:root {
+  --tp-background: #f8fafc;
+  --tp-card: #ffffff;
+  --tp-foreground: #0f172a;
+  --tp-muted: #f1f5f9;
+  --tp-muted-foreground: #5b6b80; /* slate, 5.3:1 on white */
+  --tp-border: #e2e8f0;
+  --tp-input: #cbd5e1;
+  --tp-ring: #0f766e;
+
+  --tp-primary: #0f766e;
+  --tp-primary-hover: #115e59;
+  --tp-primary-foreground: #ffffff;
+  --tp-primary-text: #0f766e; /* links / active nav text */
+  --tp-primary-soft: #ccfbf1;
+
+  --tp-accent: #f59e0b;
+  --tp-accent-foreground: #0f172a;
+  --tp-accent-soft: #fef3c7;
+
+  /* Status: base hues from the plan; *-text variants meet WCAG AA on light surfaces */
+  --tp-success: #16a34a;
+  --tp-success-text: #15803d;
+  --tp-success-soft: #dcfce7;
+  --tp-warning: #d97706;
+  --tp-warning-text: #b45309;
+  --tp-warning-soft: #fef3c7;
+  --tp-danger: #dc2626;
+  --tp-danger-text: #b91c1c;
+  --tp-danger-soft: #fee2e2;
+  --tp-info: #2563eb;
+  --tp-info-text: #1d4ed8;
+  --tp-info-soft: #dbeafe;
+
+  --tp-rank-1: #ca8a04;
+  --tp-rank-2: #64748b;
+  --tp-rank-3: #b45309;
+
+  --tp-series-1: #257de0;
+  --tp-series-2: #f47230;
+  --tp-series-3: #00b894;
+  --tp-series-4: #f2a600;
+  --tp-series-5: #ee7fac;
+  --tp-series-6: #008a17;
+  --tp-series-7: #6a4ce2;
+  --tp-series-8: #ec4647;
+  --tp-chart-grid: #e2e8f0;
+
+  --tp-radius-card: 10px;
+  --tp-radius-input: 8px;
+}
+
+.dark {
+  --tp-background: #0b1220;
+  --tp-card: #111827;
+  --tp-foreground: #f1f5f9;
+  --tp-muted: #1e293b;
+  --tp-muted-foreground: #9aa8bb;
+  --tp-border: #1f2a3a;
+  --tp-input: #334155;
+  --tp-ring: #2dd4bf;
+
+  --tp-primary: #0f766e;
+  --tp-primary-hover: #115e59;
+  --tp-primary-foreground: #ffffff;
+  --tp-primary-text: #5eead4;
+  --tp-primary-soft: #134e4a;
+
+  --tp-accent-soft: #422006;
+
+  --tp-success-text: #4ade80;
+  --tp-success-soft: #052e16;
+  --tp-warning-text: #fbbf24;
+  --tp-warning-soft: #422006;
+  --tp-danger-text: #f87171;
+  --tp-danger-soft: #450a0a;
+  --tp-info-text: #60a5fa;
+  --tp-info-soft: #172554;
+
+  --tp-rank-2: #94a3b8;
+  --tp-rank-3: #d97706;
+
+  --tp-series-1: #338ced;
+  --tp-series-2: #e76624;
+  --tp-series-3: #00a888;
+  --tp-series-4: #d28e05;
+  --tp-series-5: #e24d8b;
+  --tp-series-6: #0aac23;
+  --tp-series-7: #9887ef;
+  --tp-series-8: #eb6263;
+  --tp-chart-grid: #1f2a3a;
+}

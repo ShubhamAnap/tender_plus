@@ -11,7 +11,7 @@
 **Problem:** Relevant government tenders are spread across GeM, CPPP, ~27 state NIC portals, agency websites (UPNEDA, JREDA, other State Nodal Agencies), PSU portals and private company sites. The team misses tenders, misses corrigenda/deadline changes, and has no history of who won what at which price.
 **Goal:** An internal web app (later also mobile) that:
 1. Collects tenders from every reachable source automatically, keeping the official link + a snapshot so data is verifiable.
-2. Sends keyword-based email alerts (and later WhatsApp/push).
+2. Sends keyword-based email + in-app alerts (mobile push later). WhatsApp is an **optional, non-blocking** extra channel (see §7.11).
 3. Shows tender documents, eligibility, EMD, tender value, deadlines and corrigendum history.
 4. Tracks bids internally (pipeline from identified to won/lost).
 5. Stores bid results: L1/L2/L3… rankings, bidder names, quoted prices, winner, awarded value.
@@ -149,7 +149,7 @@ All tables have `id (uuid)`, `org_id`, `created_at` and `updated_at`.
 - **extracted_fields**: `tender_id`, `emd`, `tender_value`, `turnover_req`, `experience_req`, `oem_required`, `msme_exemption`, `make_in_india_clause`, `bid_validity_days`, `performance_security_pct`, `boq_items` (jsonb), `key_dates` (jsonb), `eligibility_summary` (text), `confidence` (0–1), `model`, `verified_by_user_id`, `verified_at`.
 - **bidder** (competitor): `name`, `normalised_name`, `aliases[]`, `gstin`, `state`, `is_us` (bool, marks Enertech itself), `notes`.
 - **bid_result**: `tender_id`, `bidder_id`, `rank` (1 = L1), `quoted_price`, `technical_status` (qualified|disqualified|unknown), `is_winner`, `awarded_value`, `award_date`, `source` (scraped|manual|apify|queue), `source_url`.
-- **keyword_profile** (alert rule): `user_id`, `name`, `include_keywords[]`, `exclude_keywords[]`, `match_mode` (any|all|phrase), `states[]`, `portals[]`, `buyers[]`, `categories[]`, `min_value`, `max_value`, `max_emd`, `min_days_to_deadline`, `frequency` (instant|hourly|daily_digest|weekly), `channels[]` (email|whatsapp|push|in_app), `recipients[]`, `active`.
+- **keyword_profile** (alert rule): `user_id`, `name`, `include_keywords[]`, `exclude_keywords[]`, `match_mode` (any|all|phrase), `states[]`, `portals[]`, `buyers[]`, `categories[]`, `min_value`, `max_value`, `max_emd`, `min_days_to_deadline`, `frequency` (instant|hourly|daily_digest|weekly), `channels[]` (email|in_app|push|whatsapp — whatsapp optional/non-blocking), `recipients[]`, `send_times[]` (default `09:00`,`17:00` IST), `attach_documents` (bool), `result_alerts` (bool), `active`.
 - **alert_log**: `profile_id`, `tender_id`, `channel`, `sent_at`, `status`, `opened_at`.
 - **bid_tracking**: `tender_id`, `stage` (identified|reviewing|go|no_go|preparing|submitted|tech_eval|fin_eval|won|lost|cancelled), `owner_user_id`, `our_quote`, `decision_reason`, `notes`, `checklist` (jsonb), `reminders` (jsonb).
 - **results_queue_item**: `tender_id`, `url`, `reason` (captcha|login), `status` (pending|captured|skipped), `assigned_to`, `captured_html_key`.
@@ -173,6 +173,10 @@ Indexes: GIN on `search_vector` and the trigram on `title`; btree on `bid_end_at
 8. **Excel export:** any table view → styled `.xlsx` (frozen header, filters, INR number format, hyperlinked source URL, a second sheet with the applied filters and export time).
 9. **Results queue:** for CAPTCHA pages, users click "Open portal" (new tab), solve the CAPTCHA themselves, then save the page (Ctrl+S) and upload it, or paste the HTML. The parser extracts bidders, ranks and prices, the user reviews them, and then saves.
 10. **Source health:** each crawl writes a `crawl_run`. If 0 items in 2 consecutive runs, or if the error rate is over 30%, the portal shows as `warning`/`down` and an admin email is sent.
+11. **Channel isolation (WhatsApp is optional & non-blocking):** every channel is sent independently (email, in-app, push, WhatsApp). A channel that is not configured is skipped silently; a failure is logged in `alert_log` (status `failed`) and **never** blocks, delays or rolls back the other channels, the crawl, the alert matching or any user action. WhatsApp sends go through their own Celery queue with a short timeout and no retries that hold up other tasks.
+12. **Alert send times:** each profile has `send_times[]` (default 09:00 and 17:00 IST); digests go out at those times. Alert e-mails link (or attach, if small) the tender document and any corrigendum/addendum.
+13. **Result alerts:** when a result is saved (scraped, queue or manual) for a tracked tender, a keyword-profile match, or a watched competitor, notify the subscribers by e-mail + in-app.
+14. **AI assistant ("Ask TenderPulse"):** natural-language questions in English, Hindi or Hinglish → Claude with tool calls on our DB (search tenders, results, competitors) → answer with linked records. Read-only tools; never invents data.
 
 ---
 
@@ -193,6 +197,12 @@ GET  /results-queue ; POST /results-queue/{id}/capture (upload HTML) ; POST /res
 GET  /sources ; PATCH /sources/{id} ; POST /sources/{id}/run ; GET /sources/{id}/runs
 GET/POST/PATCH /users (admin) ; GET/PATCH /settings/* ; GET/POST /saved-views
 GET  /health
+# Addendum (§18)
+GET  /tenders?tab=fresh|live|archive|favourite&gem=&tender_type=&startup_exempt=&surety_bond=   ; POST/DELETE /tenders/{id}/favourite
+POST /tenders/{id}/share (e-mail a colleague) ; POST /tenders/{id}/assign
+GET  /competitors/compare?ids=a,b,c ; GET /results?bidder=&buyer=&category=&state=&outcome=won|lost|disqualified
+GET  /reports/mis.xlsx ; GET /reports/mis.pdf ; GET /tenders/{id}/export.pdf
+POST /assistant/ask   (Phase 0: demo answers; Phase 3: Claude tool calls)
 ```
 Return paginated `{items, total, page, page_size}`. Every error is `{detail, code}`.
 
@@ -261,7 +271,7 @@ Return paginated `{items, total, page, page_size}`. Every error is `{detail, cod
     - **Company profile (used for eligibility matching):** company name, turnover per year, years in business, MSME/Udyam number status (yes/no — do not store the number unless needed), certifications (ISO, BIS, MNRE empanelment), OEM authorisations, product categories, past project values. Then the eligibility tab shows "You meet / don't meet" per criterion.
     - **Keywords dictionary:** manage product keywords, synonyms and negative keywords used for relevance scoring.
     - **Team & roles (admin):** invite users, roles, deactivate.
-    - **Integrations (admin):** SMTP settings + "send test", Claude API key, Apify token, WhatsApp/Telegram (later), webhook. Secrets are stored encrypted and shown masked.
+    - **Integrations (admin):** SMTP settings + "send test", Claude API key, Apify token, WhatsApp provider (optional, later — non-blocking), webhook. Secrets are stored encrypted and shown masked.
     - **Data & export:** default export columns, scheduled Excel report by email (weekly), data retention.
     - **Audit log (admin).**
 13. **Notifications page / panel** — in-app feed with filters (alerts, corrigenda, deadlines, system), mark all read.
@@ -340,6 +350,7 @@ Goal: the complete app looks and works end to end with **realistic seed data**, 
 - [ ] Excel export for tenders and results.
 - [ ] Responsive (mobile web bottom nav), dark mode, empty/loading/error states, keyboard shortcuts.
 - [ ] Tests: API pytest for tenders/filter/alerts/export; Playwright e2e: login → filter → open tender → track → create alert → export.
+- [ ] **Addendum (Dec 2026) in Phase 0:** new filters/fields (GeM vs non-GeM, tender type open/limited/single/global/PAC, MSME + Startup exemption, surety bond allowed) [A7]; list tabs Fresh / Live / Archive / Favourite [A8]; share a tender by e-mail + assign to a user [A11]; "Ask TenderPulse" AI chat **UI only** (canned demo answers / real filter parsing later) [A12]; compare 2–3 bidders side by side + "results where X participated" + won/lost/disqualified counts with region/buyer/time/value filters [A17]; search results by bidder, department, category, state [A18]; standard MIS Excel report (tracked tenders + status) + PDF export [A19].
 - **Done when:** `docker compose up` + API + web run on Windows, all pages load with no console errors, Lighthouse accessibility ≥ 95, and the e2e test passes.
 
 ### Phase 1 — GeM
@@ -347,6 +358,10 @@ Goal: the complete app looks and works end to end with **realistic seed data**, 
 - [ ] GeM results spider → `bid_result` (all ranks, sellers, prices).
 - [ ] Apify import adapter (GeM results + tenders) as a fallback.
 - [ ] Alert engine live (instant + daily digest) with real data; dedupe.
+- [ ] GeM PBP (Push Button Procurement) notices + forward/reverse auction (RA) tracking [A2].
+- [ ] User-set alert send times (default 9 AM + 5 PM IST); document + corrigendum linked/attached in alert e-mails [A9].
+- [ ] Tender RESULT alerts for tracked / keyword tenders and watched competitors [A10].
+- [ ] WhatsApp channel (optional, non-blocking — §7.11) if a provider is configured.
 - **Done when:** 10 closed GeM bids match the official result pages exactly; alerts are received in Mailpit/real inbox.
 
 ### Phase 2 — CPPP + State NIC (GePNIC) + agencies
@@ -359,20 +374,33 @@ Goal: the complete app looks and works end to end with **realistic seed data**, 
 ### Phase 3 — Document intelligence
 - [ ] PDF text + OCR; Claude extraction with JSON schema + page references; verify UI; company-profile eligibility match.
 - [ ] Relevance scoring with dictionary + Haiku.
+- [ ] Product classification on every tender: UNSPSC + GeM category + our own taxonomy [A6].
+- [ ] "Ask TenderPulse" AI chat live: Claude tool calls on our DB, English/Hindi/Hinglish [A12].
+- [ ] PQ extractor: pre-qualification criteria table + match against company profile [A13].
+- [ ] Annexure extractor → editable Word files auto-filled from company profile [A14].
+- [ ] Bid document templates library (cover letter, undertakings, OEM authorisation, affidavits) [A15].
+- [ ] BOQ-level awarded rates (item-wise L1) + BOQ search across tenders and results [A16].
 - **Done when:** for 20 sample tenders, EMD/value/deadline extraction is ≥ 95% correct vs a manual check.
 
 ### Phase 4 — Results queue + competitor intelligence
 - [ ] Parsers for CPPP/NIC result pages (uploaded HTML).
 - [ ] Bidder normalisation + merge UI; analytics materialised views; competitor profile with real data.
+- [ ] Historical backfill from 2018: GeM results archive + CPPP/NIC archives [A1].
+- [ ] Bidder comparison / participation analytics on real data [A17].
 
 ### Phase 5 — Polish & ops
 - [ ] Scheduled weekly Excel report, audit log, backups, error tracking (Sentry optional), production Docker images, deploy guide (Indian region).
 
 ### Phase 6 — More sources
 - [ ] Tenderwizard, nProcure, Telangana, AP, other PSUs; private tender sources + manual entry form.
+- [ ] Newspaper / e-paper tenders (scanned notice + OCR) and private company tenders [A3].
+- [ ] Optional global / financier-funded tenders (World Bank, ADB, UNGM) [A4].
+- [ ] Pre-tender intelligence: upcoming projects, annual procurement plans, DPR/budget approvals [A5].
+- [ ] Read-only REST API + monthly OCDS-JSON dump [A20].
 
 ### Phase 7 — Mobile app
 - [ ] Expo app per section 11 + push notifications; PWA polish.
+- [ ] Mobile gets tender docs, corrigenda, push alerts and the AI chat [A21].
 
 ---
 
@@ -409,5 +437,49 @@ Do not build real scrapers yet. When Phase 0 is done, tick the checkboxes in sec
 
 ---
 
+## 18. Addendum — Tender247 / TenderTiger proposals (Dec 2026)
+
+Referenced as **[A1]…[A21]** in the phase checklists. Alerts are e-mail + in-app (+ mobile push later); WhatsApp stays as an optional, non-blocking channel (§7.11).
+
+**Data / sources**
+1. Historical backfill from 2018: GeM results archive + CPPP/NIC archives (vendors sell "data since 2018"; otherwise we start empty). — Phase 4
+2. GeM PBP (Push Button Procurement) notices + GeM forward/reverse auction (RA) tracking. — Phase 1
+3. Newspaper/e-paper tenders (scanned notice image + OCR) and private company tenders. — Phase 6
+4. Optional: global/financier-funded tenders (World Bank, ADB, UNGM) for the export business. — Phase 6
+5. Pre-tender intelligence: upcoming projects, annual procurement plans, DPR/budget approvals. — Phase 6
+6. Product classification: UNSPSC + GeM category + our own product taxonomy on every tender. — Phase 3
+
+**New filters / fields**
+7. GeM vs non-GeM, tender type (open / limited / single / global / PAC), MSME exemption, Startup exemption, surety bond allowed (in place of EMD/PBG). New `tender` fields: `tender_type`, `startup_exempt`, `surety_bond_allowed`. — Phase 0
+8. List tabs: Fresh (published in last 24 h), Live (open), Archive (closed/awarded/cancelled), Favourite (starred by me; new `tender_favourite` table). — Phase 0
+
+**Alerts**
+9. Alert send times users can set (default twice a day: 9 AM and 5 PM IST); attach or link the tender document and corrigendum/addendum in the alert e-mail. — Phase 1
+10. Tender RESULT alerts: e-mail when a result is published for tracked or keyword tenders, or for a watched competitor. — Phase 1
+11. Share/forward a tender to a colleague by e-mail + assign it to a user. — Phase 0
+
+**AI**
+12. AI chat assistant ("Ask TenderPulse") in the web app: natural-language search in English, Hindi and Hinglish, e.g. "UPS tenders above ₹50 L in UP closing this week". Claude with tool calls on our DB. — UI in Phase 0, live in Phase 3
+13. PQ extractor: pre-qualification criteria table + match against the company profile. — Phase 3
+14. Annexure extractor: pull annexure/form formats from the tender PDF into editable Word files, auto-filled from the company profile. — Phase 3
+15. Bid document templates library (cover letter, undertakings, OEM authorisation, affidavits). — Phase 3
+
+**Results / competitors**
+16. BOQ-level awarded rates (item-wise L1 price) + BOQ search across all tenders and results. — Phase 3
+17. Compare any 2–3 bidders side by side; "results where competitor X participated"; won/lost/disqualified counts; filter by region, buyer, time and value. — Phase 0 (demo data), Phase 4 (real data)
+18. Search results by bidder, department, category and state. — Phase 0
+
+**Exports / integration**
+19. Standard MIS Excel report (tracked tenders + status) + PDF export. — Phase 0
+20. Read-only REST API / monthly OCDS-JSON dump of our data. — Phase 6
+
+**Mobile**
+21. Mobile app gets tender docs, corrigenda, push alerts and the AI chat. — Phase 7
+
+---
+
 ## 17. Decision log
 - 2026-12-09: Internal tool for Enertech first; CAPTCHA pages via a human queue + paid feeds; web first (PWA), then Expo mobile; stack as in section 4.
+- 2026-12-09: Docker ports on this machine: Postgres **5434**, Redis **6380** (5432/5433/6379 already used locally). MinIO images are no longer public → S3-compatible **SeaweedFS** in docker-compose (same `S3_*` env vars).
+- 2026-12-09: Added the Tender247/TenderTiger addendum (§18, [A1]–[A21]) to the phases. WhatsApp kept as an **optional, non-blocking** channel (§7.11) — it never blocks e-mail/in-app alerts or any other process.
+- 2026-12-09: Demo competitors use fictional company names (no real company is shown with invented prices/wins); demo buyers are real public bodies and every demo row is `is_demo = true`.
