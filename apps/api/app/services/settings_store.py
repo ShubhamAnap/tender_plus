@@ -47,6 +47,7 @@ DEFAULTS: dict[str, dict[str, Any]] = {
         "whatsapp_sender": "",
         "webhook_url": "",
     },
+    "scraping": {"paused": False, "paused_by": "", "paused_at": None, "daily_request_cap": 3000},
     "data_export": {
         "default_columns": ["ref_no", "title", "buyer", "portal", "state", "tender_value", "emd_amount", "bid_end_at", "status", "source_url"],
         "weekly_report_enabled": False,

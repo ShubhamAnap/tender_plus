@@ -58,7 +58,7 @@ def deadline_reminders() -> int:
     return sent
 
 
-# ---------------------------------------------------------------- crawls (Phase 1: GeM)
+# ---------------------------------------------------------------- crawls (GeM, state NIC portals)
 
 
 @celery_app.task(name="crawl.portal", soft_time_limit=3 * 3600, time_limit=3 * 3600 + 120)
@@ -66,10 +66,14 @@ def crawl_portal(portal_id: str, run_id: str | None = None) -> dict[str, object]
     """Run one portal's fetcher now (Sources → Run now, or the schedule)."""
     import uuid as _uuid
 
-    from app.services import crawl_gem
+    from app.models import SourcePortal
+    from app.services import crawl_gem, crawl_gepnic
 
+    runners = {"gem": crawl_gem.run, "gepnic": crawl_gepnic.run}
     with SessionLocal() as db:
-        cr = crawl_gem.run(db, _uuid.UUID(portal_id), _uuid.UUID(run_id) if run_id else None)
+        portal = db.get(SourcePortal, _uuid.UUID(portal_id))
+        runner = runners.get(portal.family if portal else "", crawl_gem.run)
+        cr = runner(db, _uuid.UUID(portal_id), _uuid.UUID(run_id) if run_id else None)
         return {"status": cr.status, "new": cr.items_new, "updated": cr.items_updated, "errors": cr.errors}
 
 
@@ -84,8 +88,12 @@ def crawl_scheduled(family: str = "gem") -> list[str]:
     with SessionLocal() as db:
         ensure_portals(db)
         db.commit()
+        from app.services import crawl_guard
+
         for p in db.scalars(select(SourcePortal).where(SourcePortal.family == family, SourcePortal.enabled.is_(True))):
-            busy = db.scalar(select(CrawlRun.id).where(CrawlRun.portal_id == p.id, CrawlRun.status.in_(["queued", "running"]), CrawlRun.started_at > now - timedelta(hours=3)))
+            if crawl_guard.why_not_run(db, p):
+                continue  # paused, cooling down after a block, or today's request cap used up
+            busy = db.scalar(select(CrawlRun.id).where(CrawlRun.portal_id == p.id, CrawlRun.status.in_(["queued", "running", "stopping"]), CrawlRun.started_at > now - timedelta(hours=3)))
             if busy:
                 continue
             cr = CrawlRun(org_id=p.org_id, portal_id=p.id, started_at=now, status="queued", log=f"{now:%H:%M:%S} Scheduled run", is_demo=False)

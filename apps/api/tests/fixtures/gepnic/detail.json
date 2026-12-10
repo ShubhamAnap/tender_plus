@@ -1,0 +1,222 @@
+{
+ "tenderDetails": {
+  "id": "X6esLPPxY6aYNWHt3-sO5w",
+  "tenderId": "2026_DVVNL_1189526_2",
+  "tenderRefNo": "ESC/A/T-07 (2026-27) ",
+  "tenderTitle": "Steel Fabrication Work at Store Center",
+  "orgChain": "Dakshinanchal Vidyut Vitran Nigam Ltd.",
+  "tenderBasicId": "c4KTQHNRREwHuFGf4FSZTQ",
+  "tenderStage": "To_be_Opened",
+  "formOfContract": "Lump-sum",
+  "packetNumber": 2,
+  "boTypeId": 3,
+  "tenderStatus": "Published",
+  "enableTemplateDetail": "Yes",
+  "twoStageTender": false
+ },
+ "tenderOtherInfo": {
+  "tenderBasicDetails": {
+   "tenderType": "Open Tender",
+   "tenderCategory": "Works",
+   "isAllowGte": "No",
+   "paymentMode": "Offline",
+   "isAllowMultiCurrencyForFee": "No",
+   "isAllowWithdrawl": "Yes",
+   "formOfContract": "Lump-sum",
+   "noOfCovers": 2,
+   "isAllowItemwiseTechEval": "No",
+   "isAllowMultiCurrencyForBOQ": "No",
+   "isAllowTwoStageBidding": "No",
+   "forceGTECompliance": false,
+   "mclAllowed": false,
+   "publishDate": "07-Dec-2026 04:00 PM"
+  },
+  "tenderCoverDocuments": [
+   {
+    "coverType": "Fee/PreQual/Technical",
+    "documentDTOList": [
+     {
+      "coverNo": "7NhJE0sf3ZRTGUYz50LLSA",
+      "coverType": "Fee/PreQual/Technical",
+      "coverDesc": "NIT",
+      "docType": ".pdf"
+     },
+     {
+      "coverNo": "JKNgxscHGw3m4cHMIz6S9w",
+      "coverType": "Fee/PreQual/Technical",
+      "coverDesc": "Tender Document",
+      "docType": ".rar"
+     }
+    ],
+    "sno": 1
+   },
+   {
+    "coverType": "Finance",
+    "documentDTOList": [
+     {
+      "coverNo": "HweYFoN5w_od38FfPbAMiw",
+      "coverType": "Finance",
+      "coverDesc": "BOQ",
+      "docType": ".xls"
+     }
+    ],
+    "sno": 2
+   }
+  ],
+  "offlinePayments": [
+   {
+    "id": 1,
+    "paymentInstrument": "RTGS - RTGS Payment"
+   }
+  ],
+  "onlineBankers": [],
+  "tenderFeeDetails": {
+   "tenderFee": "3,540",
+   "tenderFeeGST": null,
+   "processingFee": "0.00",
+   "processingFeeGST": null,
+   "totalTenderFee": "3,540",
+   "feePayableTo": "www.dvvnl.org",
+   "feePayableAt": "Online",
+   "exemptionAllowed": "No",
+   "vatFee": "0.00",
+   "surchargeGST": null,
+   "otherFee": "0.00",
+   "otherChargesGST": null
+  },
+  "feeHeaderDetails": [
+   "Tender Fee",
+   "EMD Amount"
+  ],
+  "tenderWorkItemDetails": {
+   "tenderTitle": "Steel Fabrication Work at Store Center",
+   "workDescription": "Steel Fabrication Work at Store Center",
+   "preQualDetails": "As per Tender Document",
+   "remarks": "NA",
+   "showTenderValue": "false",
+   "currencyName": null,
+   "tenderValue": "NA",
+   "productCategory": "Electrical Works",
+   "productSubCategory": null,
+   "contractType": "Tender",
+   "bidValidity": 180,
+   "periodOfWork": "365",
+   "location": "DVVNL Agra",
+   "pincode": 282007,
+   "prebidMeetingPlace": "NA",
+   "prebidMeetingAddress": "NA",
+   "preBidMeetingDate": "NA",
+   "bidOpeningPlace": "DVVNL, Agra",
+   "allowNDATender": "No",
+   "allowPrefBidder": "No",
+   "allowtqualifytendercritiria": "No",
+   "enableMediaPublishDate": "No",
+   "enableBulletinDate": "No",
+   "allowEagreement": "No",
+   "showBidderConsent": "false",
+   "allowBidderConsent": "No",
+   "allowLoaLevel": "No",
+   "shortTender": "No",
+   "showTenderValueAllowable": "No",
+   "tenderValueAllowableReason": null,
+   "shortTenderReason": null,
+   "isPrivilegeBidder": null,
+   "isMediaPublishAllowed": false,
+   "isTenderBulletinAllowed": false,
+   "iseAggrementAllowed": false,
+   "isEnableShortTender": false,
+   "tenderStatus": null,
+   "isFtaEnabled": false,
+   "allowFtaBidder": "No",
+   "tenderClass": "A"
+  },
+  "tenderCriticalDates": {
+   "mediaPublishDate": null,
+   "tenderBulletinDate": null,
+   "publishDate": "07-Dec-2026 04:00 PM",
+   "docSaleStartDate": "08-Dec-2026 09:00 AM",
+   "docSaleEndDate": "21-Dec-2026 02:00 PM",
+   "clarificationStartDate": "NA",
+   "clarificationEndDate": "NA",
+   "bidSubStartDate": "08-Dec-2026 09:00 AM",
+   "bidSubEndDate": "21-Dec-2026 02:00 PM",
+   "bidOpeningDate": "21-Dec-2026 04:00 PM",
+   "finBidOpeningDate": null,
+   "ndaBidSubClosingDate": "NA",
+   "ndaBidSubApprovalDate": "NA",
+   "isNdaTender": false,
+   "tenderStatus": null,
+   "preBidMeetingDate": null,
+   "finPublishDate": null,
+   "finBidsubOpeningDate": null,
+   "finBidsubClosingDate": null,
+   "finPreBidMeetingDate": null,
+   "publishedDate": null
+  },
+  "nitDocuments": [
+   {
+    "id": 1,
+    "documentName": "Tendernotice_1.pdf",
+    "description": "NIT",
+    "docSize": 862.07,
+    "docCode": "fB7_iVL9J42SGk6Tw7vglw",
+    "signedBy": "REDACTED",
+    "signedDate": "24-Sep-2026 12:54 PM"
+   }
+  ],
+  "workItemDocuments": [
+   {
+    "id": 1,
+    "documentType": "BOQ",
+    "documentName": "BOQ_2310095.xls",
+    "description": "BOQ",
+    "docSize": 248.0,
+    "docCode": "SqRP6sqim5lWfrr8RJJL6w",
+    "signedBy": "REDACTED",
+    "signedDate": "07-Dec-2026 11:42 AM",
+    "zipDocumentName": "work_2310095.zip"
+   },
+   {
+    "id": 2,
+    "documentType": "Tender Documents",
+    "documentName": "TenderDocument.rar",
+    "description": "Tender Document",
+    "docSize": 2345.0,
+    "docCode": "SqRP6sqim5lWfrr8RJJL6w",
+    "signedBy": "REDACTED",
+    "signedDate": "07-Dec-2026 11:47 AM",
+    "zipDocumentName": "work_2310095.zip"
+   }
+  ],
+  "ndaDocuments": [],
+  "preBidMeetingDocuments": [],
+  "foreignCurrency": [],
+  "foreignCurrencyBOQ": [],
+  "preferentialCategory": [],
+  "tenderInvitingAuthority": {
+   "invitingOfficer": "REDACTED",
+   "invitingOfficerAddress": "Urja Bhawan 220 KV Ss Sikandra, Agra"
+  },
+  "showAlertMsg": null,
+  "docDownBlock": false,
+  "oiddocuments": [],
+  "tenderFtaDetails": [],
+  "emdfeeDetails": {
+   "emdAmount": "26,000",
+   "emdFeeGST": null,
+   "emdExemptionAllowed": "No",
+   "emdFeeType": "fixed",
+   "emdPercentage": "NA",
+   "emdPayableTo": "www.dvvnl.org",
+   "emdPayableAt": "Online",
+   "bgRequired": "No",
+   "ebgRequired": "No",
+   "minDirectEmdAmount": "0",
+   "swiftTransRequired": "No",
+   "orgBgRequired": false,
+   "orgEbgRequired": false,
+   "orgSwiftTransRequired": false
+  },
+  "tenderCorrigendums": []
+ }
+}

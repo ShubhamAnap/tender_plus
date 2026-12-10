@@ -27,6 +27,7 @@ export type ParsedRow = Schemas["ParsedRow"];
 export type ParseOut = Schemas["ParseOut"];
 export type SourceOut = Schemas["SourceOut"];
 export type CrawlRunOut = Schemas["CrawlRunOut"];
+export type ScrapingStatus = Schemas["ScrapingStatus"];
 export type SavedViewOut = Schemas["SavedViewOut"];
 export type NotificationOut = Schemas["NotificationOut"];
 export type NotificationPage = Schemas["NotificationPage"];

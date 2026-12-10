@@ -14,7 +14,9 @@ import re
 import time
 from typing import Any
 
-BASE = "https://bidplus.gem.gov.in"
+from app.services.crawl_guard import CrawlBlocked
+
+BASE ="https://bidplus.gem.gov.in"
 LIST_URL = f"{BASE}/all-bids"
 DATA_PATH = "/all-bids-data"
 
@@ -36,6 +38,7 @@ class GemClient:
         self.min_interval = min_interval
         self.timeout_ms = timeout_ms
         self.requests = 0
+        self.on_request: Any = None  # crawl guard: daily cap + Stop button
         self._last = 0.0
         self._pw: Any = None
         self._browser: Any = None
@@ -71,6 +74,8 @@ class GemClient:
             time.sleep(wait)
         self._last = time.monotonic()
         self.requests += 1
+        if self.on_request:
+            self.on_request()
 
     def _open_listing(self) -> None:
         self._throttle()
@@ -110,6 +115,8 @@ class GemClient:
             # 403 = session token expired; reload the listing and retry with backoff
             time.sleep(2 * (attempt + 1))
             self._open_listing()
+        if res["status"] in (403, 429):
+            raise CrawlBlocked(f"GeM answered HTTP {res['status']} three times in a row")
         raise GemError(f"GeM search failed for '{term}' page {page} (HTTP {res['status']}).")
 
     def get(self, path_or_url: str) -> tuple[int, str, bytes]:
@@ -126,7 +133,15 @@ class GemClient:
                 if r.status == 200 and "text/html" in ctype and b"TSPD" in body[:4000] and len(body) < 80_000:
                     self._open_listing()
                     continue
+                if r.status == 429 or (r.status == 403 and attempt == 2):
+                    raise CrawlBlocked(f"GeM answered HTTP {r.status} for {url}")
+                if r.status == 403:
+                    time.sleep(5 * (attempt + 1))
+                    self._open_listing()
+                    continue
                 return r.status, ctype, body
+            except CrawlBlocked:
+                raise
             except Exception as exc:  # noqa: BLE001 - network hiccup: back off and retry
                 last_exc = exc
                 time.sleep(2 * (attempt + 1))

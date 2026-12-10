@@ -1,0 +1,52 @@
+{
+ "dropdownList": [
+  {
+   "id": 301,
+   "stringValue": "Agra Development Authority"
+  },
+  {
+   "id": 70,
+   "stringValue": "Agra Municipal Corporation"
+  },
+  {
+   "id": 73,
+   "stringValue": "Agriculture Department"
+  },
+  {
+   "id": 160,
+   "stringValue": "Aligarh Development Authority"
+  },
+  {
+   "id": 86,
+   "stringValue": "Allahabad Development Authority"
+  },
+  {
+   "id": 63,
+   "stringValue": "Allahabad Municipal Corporation"
+  },
+  {
+   "id": 270,
+   "stringValue": "Allahabad State University Allahabad"
+  },
+  {
+   "id": 108,
+   "stringValue": "Animal Husbandry Directorate"
+  },
+  {
+   "id": 554,
+   "stringValue": "Atal Bihari Vajpayee Medical University UP Lucknow"
+  },
+  {
+   "id": 432,
+   "stringValue": "Autonomous State Medical College Ayodhya"
+  },
+  {
+   "id": 420,
+   "stringValue": "AUTONOMOUS STATE MEDICAL COLLEGE BAHRAICH"
+  },
+  {
+   "id": 427,
+   "stringValue": "AUTONOMOUS STATE MEDICAL COLLEGE FIROZABAD"
+  }
+ ]
+}

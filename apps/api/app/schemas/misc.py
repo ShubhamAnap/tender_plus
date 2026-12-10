@@ -389,6 +389,22 @@ class SourceOut(ORM):
     tenders_total: int = 0
     tenders_7d: int = 0
     is_demo: bool
+    cooldown_until: datetime | None = None
+    cooldown_reason: str | None = None
+    requests_today: int = 0
+    active_run: str | None = None  # queued | running | stopping
+
+
+class ScrapingStatus(BaseModel):
+    paused: bool
+    paused_by: str | None = None
+    paused_at: datetime | None = None
+    daily_request_cap: int
+    running: int = 0
+
+
+class ScrapingUpdate(BaseModel):
+    daily_request_cap: int = Field(ge=100, le=50_000)
 
 
 class SourceUpdate(BaseModel):

@@ -16,7 +16,8 @@ from app.core.deps import DB, Admin, CurrentUser, Manager, audit
 from app.core.errors import ApiError, not_found
 from app.models import CrawlRun, SourcePortal, Tender
 from app.services.ingest import IMPLEMENTED_FAMILIES, ensure_portals
-from app.schemas.misc import CrawlRunOut, SelectorTestIn, SelectorTestOut, SourceCreate, SourceOut, SourceUpdate
+from app.schemas.misc import CrawlRunOut, ScrapingStatus, ScrapingUpdate, SelectorTestIn, SelectorTestOut, SourceCreate, SourceOut, SourceUpdate
+from app.services import crawl_guard, settings_store
 
 router = APIRouter(prefix="/sources", tags=["sources"])
 USER_AGENT = "TenderPulseBot/1.0 (internal)"
@@ -38,13 +39,100 @@ def list_sources(user: CurrentUser, db: DB) -> list[SourceOut]:
     recent = dict(
         db.execute(select(Tender.portal_id, func.count(Tender.id)).where(Tender.org_id == user.org_id, Tender.published_at >= week).group_by(Tender.portal_id)).all()
     )
+    active = dict(db.execute(
+        select(CrawlRun.portal_id, CrawlRun.status).where(CrawlRun.org_id == user.org_id, CrawlRun.status.in_(("queued", "running", "stopping")),
+                                                          CrawlRun.started_at > datetime.now(IST) - timedelta(hours=4))
+    ).all())
     out = []
     for s in db.scalars(select(SourcePortal).where(SourcePortal.org_id == user.org_id).order_by(SourcePortal.family, SourcePortal.name)):
         o = SourceOut.model_validate(s)
+        o.config = {k: v for k, v in (s.config or {}).items() if k != "not_relevant"}  # can hold thousands of IDs
+        o.cooldown_until = crawl_guard.cooldown_until(s)
+        o.cooldown_reason = (s.config or {}).get("cooldown_reason") if o.cooldown_until else None
+        o.requests_today = crawl_guard.requests_today(s)
+        o.active_run = active.get(s.id)
         o.tenders_total = counts.get(s.id, 0)
         o.tenders_7d = recent.get(s.id, 0)
         out.append(o)
     return out
+
+
+ACTIVE = ("queued", "running", "stopping")
+
+
+def _status(db: DB, org_id: uuid.UUID) -> ScrapingStatus:
+    v = settings_store.get_raw(db, org_id, "scraping")
+    running = db.scalar(select(func.count(CrawlRun.id)).where(CrawlRun.org_id == org_id, CrawlRun.status.in_(ACTIVE),
+                                                             CrawlRun.started_at > datetime.now(IST) - timedelta(hours=4))) or 0
+    return ScrapingStatus(paused=bool(v.get("paused")), paused_by=v.get("paused_by") or None, paused_at=v.get("paused_at"),
+                          daily_request_cap=crawl_guard.daily_cap(db, org_id), running=running)
+
+
+@router.get("/scraping", response_model=ScrapingStatus)
+def scraping_status(user: CurrentUser, db: DB) -> ScrapingStatus:
+    return _status(db, user.org_id)
+
+
+@router.post("/scraping/pause", response_model=ScrapingStatus)
+def pause_all(user: Manager, db: DB, request: Request) -> ScrapingStatus:
+    """Pause every portal: scheduled runs are skipped and running crawls stop within ~20 requests."""
+    settings_store.update(db, user.org_id, "scraping", {"paused": True, "paused_by": user.email, "paused_at": datetime.now(IST).isoformat()})
+    for run in db.scalars(select(CrawlRun).where(CrawlRun.org_id == user.org_id, CrawlRun.status.in_(ACTIVE))):
+        _stop(run)
+    audit(db, user, "sources.pause_all", "setting", "scraping", None, request)
+    db.commit()
+    return _status(db, user.org_id)
+
+
+@router.post("/scraping/resume", response_model=ScrapingStatus)
+def resume_all(user: Manager, db: DB, request: Request) -> ScrapingStatus:
+    settings_store.update(db, user.org_id, "scraping", {"paused": False, "paused_by": "", "paused_at": None})
+    audit(db, user, "sources.resume_all", "setting", "scraping", None, request)
+    db.commit()
+    return _status(db, user.org_id)
+
+
+@router.patch("/scraping", response_model=ScrapingStatus)
+def update_scraping(body: ScrapingUpdate, user: Admin, db: DB, request: Request) -> ScrapingStatus:
+    settings_store.update(db, user.org_id, "scraping", {"daily_request_cap": body.daily_request_cap})
+    audit(db, user, "sources.request_cap", "setting", "scraping", {"daily_request_cap": body.daily_request_cap}, request)
+    db.commit()
+    return _status(db, user.org_id)
+
+
+def _stop(run: CrawlRun) -> None:
+    now = datetime.now(IST)
+    if run.status == "queued":
+        run.status, run.finished_at = "stopped", now
+        run.log = (run.log or "") + f"\n{now:%H:%M:%S} Stopped before it started"
+    elif run.status == "running":
+        run.status = "stopping"  # the crawler sees this within ~20 requests and stops cleanly
+        run.log = (run.log or "") + f"\n{now:%H:%M:%S} Stop requested"
+
+
+@router.post("/{source_id}/stop", response_model=CrawlRunOut | None)
+def stop_run(source_id: uuid.UUID, user: Manager, db: DB, request: Request) -> CrawlRun | None:
+    s = _get(db, source_id, user.org_id)
+    run = db.scalar(select(CrawlRun).where(CrawlRun.portal_id == s.id, CrawlRun.status.in_(("queued", "running")))
+                    .order_by(CrawlRun.started_at.desc()).limit(1))
+    if run is None:
+        return None
+    _stop(run)
+    audit(db, user, "sources.stop", "source_portal", s.id, None, request)
+    db.commit()
+    db.refresh(run)
+    return run
+
+
+@router.post("/{source_id}/clear-cooldown", response_model=SourceOut)
+def clear_cooldown(source_id: uuid.UUID, user: Admin, db: DB, request: Request) -> SourcePortal:
+    """End a 6-hour back-off early (after checking the portal works in a browser)."""
+    s = _get(db, source_id, user.org_id)
+    crawl_guard.clear_cooldown(s)
+    audit(db, user, "sources.clear_cooldown", "source_portal", s.id, None, request)
+    db.commit()
+    db.refresh(s)
+    return s
 
 
 @router.patch("/{source_id}", response_model=SourceOut)
@@ -82,8 +170,16 @@ def run_now(source_id: uuid.UUID, user: Manager, db: DB, request: Request) -> Cr
     s = _get(db, source_id, user.org_id)
     now = datetime.now(IST)
     if s.family in IMPLEMENTED_FAMILIES:
+        reason = crawl_guard.why_not_run(db, s)
+        if reason:
+            run = CrawlRun(org_id=s.org_id, portal_id=s.id, started_at=now, finished_at=now, status="skipped", items_new=0, items_updated=0,
+                           errors=0, log=f"{now:%H:%M:%S} Run requested by {user.email}\nNot run: {reason}", is_demo=s.is_demo)
+            db.add(run)
+            db.commit()
+            db.refresh(run)
+            return run
         busy = db.scalar(
-            select(CrawlRun).where(CrawlRun.portal_id == s.id, CrawlRun.status.in_(["queued", "running"]), CrawlRun.started_at > now - timedelta(hours=3))
+            select(CrawlRun).where(CrawlRun.portal_id == s.id, CrawlRun.status.in_(["queued", "running", "stopping"]), CrawlRun.started_at > now - timedelta(hours=3))
             .order_by(CrawlRun.started_at.desc()).limit(1)
         )
         if busy is not None:
@@ -109,7 +205,7 @@ def run_now(source_id: uuid.UUID, user: Manager, db: DB, request: Request) -> Cr
     log_lines = [
         f"{now:%Y-%m-%d %H:%M:%S} Run requested by {user.email}",
         f"Portal: {s.name} ({s.family}) {s.base_url}",
-        "No fetcher for this portal family yet (CPPP and state portals arrive in stage 2) — nothing was fetched.",
+        "No fetcher for this portal family yet (CPPP and agency websites are next in Phase 2) — nothing was fetched.",
     ]
     run = CrawlRun(
         org_id=s.org_id, portal_id=s.id, started_at=now, finished_at=now, status="skipped",

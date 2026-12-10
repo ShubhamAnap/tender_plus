@@ -59,6 +59,11 @@ def admin(client) -> dict[str, str]:
 
 
 @pytest.fixture(scope="session")
+def manager(client) -> dict[str, str]:
+    return _login(client, MANAGER)
+
+
+@pytest.fixture(scope="session")
 def analyst(client) -> dict[str, str]:
     return _login(client, ANALYST)
 

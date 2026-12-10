@@ -24,6 +24,8 @@ celery_app.conf.update(
         "deadline-reminders": {"task": "tracking.deadline_reminders", "schedule": crontab(hour=8, minute=15)},
         # Portal crawls (scrapers/portals.yaml: GeM every 2 hours). Results and bid documents ride along.
         "crawl-gem": {"task": "crawl.scheduled", "schedule": crontab(minute=10, hour="*/2"), "args": ("gem",)},
+        # State NIC portals (GePNIC): every 4 hours; each portal is walked organisation by organisation at ≤1 req/s.
+        "crawl-gepnic": {"task": "crawl.scheduled", "schedule": crontab(minute=40, hour="1-23/4"), "args": ("gepnic",)},
     },
 )
 

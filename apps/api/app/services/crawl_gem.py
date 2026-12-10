@@ -19,6 +19,8 @@ from app.core.config import IST
 from app.models import BidTracking, CrawlRun, ExtractedFields, SourcePortal, Tender, TenderDocument
 from app.scrapers.apify import ApifyConfig, build_input, item_to_bid, run_actor
 from app.scrapers.gem_client import GemClient, GemError
+from app.services import crawl_guard
+from app.services.crawl_guard import GUARD_ERRORS, CrawlStopped, BudgetExceeded
 from app.scrapers.gem_parse import GemBid, bid_from_doc, has_bid_details, parse_bid_pdf_text, parse_result_html, pdf_text
 from app.services import settings_store
 from app.services.india import canonical_state
@@ -166,7 +168,7 @@ def fetch_details(db: Session, portal: SourcePortal, gem: GemClient, log: RunLog
             text, pages = pdf_text(body)
             apply_details(db, portal, t, parse_bid_pdf_text(text), text, pages, len(body))
             done += 1
-        except GemError:
+        except (GemError, *GUARD_ERRORS):
             raise
         except Exception as exc:  # noqa: BLE001 - a broken PDF must not stop the run
             log(f"{t.ref_no}: could not read the bid document ({exc.__class__.__name__})")
@@ -251,7 +253,7 @@ def fetch_results(db: Session, portal: SourcePortal, gem: GemClient, log: RunLog
                 # single-packet bids publish their result on a different page (the two-packet one is empty)
                 url = f"https://bidplus.gem.gov.in/bidding/bid/getSinglePacketResultView/{t.portal_tender_id}"
                 status, ctype, body = gem.get(url)
-        except GemError:
+        except (GemError, *GUARD_ERRORS):
             raise
         except Exception:  # noqa: BLE001
             log.errors += 1
@@ -296,7 +298,7 @@ def fetch_ra_results(db: Session, portal: SourcePortal, gem: GemClient, log: Run
         url = f"https://bidplus.gem.gov.in/bidding/bid/getBidResultView/{t.ra_portal_id}"
         try:
             status, ctype, body = gem.get(url)
-        except GemError:
+        except (GemError, *GUARD_ERRORS):
             raise
         except Exception:  # noqa: BLE001
             log.errors += 1
@@ -398,9 +400,16 @@ def run(db: Session, portal_id: uuid.UUID, run_id: uuid.UUID | None = None, step
     if cr is None:
         cr = CrawlRun(org_id=portal.org_id, portal_id=portal.id, started_at=now, status="running", is_demo=False)
         db.add(cr)
+    if cr.status == "stopped":
+        return cr  # stopped while it was still waiting in the queue
+    blocked_reason = crawl_guard.why_not_run(db, portal)
+    if blocked_reason:
+        return _skip(db, cr, blocked_reason)
     cr.started_at, cr.status = now, "running"
     db.commit()
     log = RunLog()
+    guard = crawl_guard.Guard(db, portal, cr.id)
+    error: BaseException | None = None
     last_ok = db.scalar(
         select(CrawlRun.started_at).where(CrawlRun.portal_id == portal.id, CrawlRun.status.in_(["success", "partial"]), CrawlRun.id != cr.id)
         .order_by(CrawlRun.started_at.desc()).limit(1)
@@ -416,6 +425,7 @@ def run(db: Session, portal_id: uuid.UUID, run_id: uuid.UUID | None = None, step
             log(f"Done (Apify only): {log.new} new, {log.updated} updated, {closed} closed")
         else:
             with GemClient() as gem:
+                gem.on_request = guard
                 if "bids" in steps:
                     crawl_bid_list(db, portal, gem, log, since)
                 closed = close_expired(db, portal)
@@ -427,12 +437,20 @@ def run(db: Session, portal_id: uuid.UUID, run_id: uuid.UUID | None = None, step
                     fetch_ra_results(db, portal, gem, log)
                     fetch_results(db, portal, gem, log)
                 log(f"Done: {log.new} new, {log.updated} updated, {log.ras} reverse auction(s) noted, {gem.requests} requests to GeM")
+    except (CrawlStopped, BudgetExceeded) as exc:
+        db.rollback()
+        error = exc
+        status = "stopped" if isinstance(exc, CrawlStopped) else "partial"
+        log(f"Stopped early: {exc}. Saved so far: {log.new} new, {log.updated} updated")
     except Exception as exc:  # noqa: BLE001 - record the failure on the Sources page
         db.rollback()
+        error = exc
         status = "failed" if (log.new + log.updated) == 0 else "partial"
         log(f"Stopped: {exc}")
         log.lines.extend(traceback.format_exc().splitlines()[-6:])
         log.errors += 1
+        if isinstance(exc, crawl_guard.CrawlBlocked):
+            log("GeM refused our requests: backing off for 6 hours (it resumes by itself)")
         if apify.enabled and apify.mode == "fallback" and "bids" in steps and status == "failed":
             try:
                 log("Our own GeM fetch failed: trying the Apify fallback")
@@ -442,12 +460,27 @@ def run(db: Session, portal_id: uuid.UUID, run_id: uuid.UUID | None = None, step
                 db.rollback()
                 log.errors += 1
                 log(f"Apify fallback failed too: {aexc}")
-    cr = db.get(CrawlRun, cr.id)
+    return finish_run(db, cr.id, portal_id, status, log, error, guard.count)
+
+
+def finish_run(db: Session, run_id: uuid.UUID, portal_id: uuid.UUID, status: str, log: RunLog, error: BaseException | None,
+               requests: int) -> CrawlRun:
+    """Record the run, count requests against today's cap, back off if blocked, alert admins if the portal is down."""
+    cr = db.get(CrawlRun, run_id)
     portal = db.get(SourcePortal, portal_id)
     cr.finished_at = datetime.now(IST)
     cr.status, cr.items_new, cr.items_updated, cr.errors, cr.log = status, log.new, log.updated, log.errors, log.text
     portal.last_run_at, portal.last_status, portal.last_count = cr.finished_at, status, log.new + log.updated
-    portal.health = _health(db, portal, status)
+    health = _health(db, portal, status) if status != "stopped" else portal.health
+    portal.health = crawl_guard.finish(db, portal, status, error, requests, health)
+    db.commit()
+    return cr
+
+
+def _skip(db: Session, cr: CrawlRun, reason: str) -> CrawlRun:
+    now = datetime.now(IST)
+    cr.status, cr.finished_at = "skipped", now
+    cr.log = "\n".join(x for x in ((cr.log or "").strip(), f"{now:%H:%M:%S} Not run: {reason}") if x)
     db.commit()
     return cr
 

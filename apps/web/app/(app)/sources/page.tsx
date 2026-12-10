@@ -1,8 +1,8 @@
 "use client";
 
-import type { CrawlRunOut, SelectorTestOut, SourceOut } from "@tenderpulse/api-client";
+import type { CrawlRunOut, ScrapingStatus, SelectorTestOut, SourceOut } from "@tenderpulse/api-client";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { CheckCircle2, CircleAlert, CircleDashed, Database, Globe, History, Play, Plus, XCircle } from "lucide-react";
+import { CheckCircle2, CircleAlert, CircleDashed, Database, Globe, History, Hourglass, Pause, Play, Plus, ShieldCheck, Square, XCircle } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { DemoBadge } from "@/components/tenders/chips";
@@ -39,8 +39,84 @@ function humanCron(cron: string | null | undefined): string {
   return cron;
 }
 
-const RUN_TONE: Record<string, "success" | "danger" | "neutral" | "warning" | "info"> = { success: "success", failed: "danger", skipped: "neutral", partial: "warning", running: "info", queued: "info" };
-const ACTIVE = new Set(["queued", "running"]);
+const RUN_TONE: Record<string, "success" | "danger" | "neutral" | "warning" | "info"> = {
+  success: "success", failed: "danger", skipped: "neutral", partial: "warning", running: "info", queued: "info", stopping: "warning", stopped: "neutral",
+};
+const ACTIVE = new Set(["queued", "running", "stopping"]);
+
+function timeOnly(iso: string): string {
+  return new Date(iso).toLocaleString("en-IN", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Kolkata" });
+}
+
+function SafetyBar({ status, isManager, isAdmin }: { status: ScrapingStatus; isManager: boolean; isAdmin: boolean }) {
+  const qc = useQueryClient();
+  const [cap, setCap] = useState(String(status.daily_request_cap));
+  const done = (r: ScrapingStatus) => {
+    qc.setQueryData(["sources", "scraping"], r);
+    qc.invalidateQueries({ queryKey: ["sources"] });
+  };
+  const toggle = useMutation({
+    mutationFn: () => api.post<ScrapingStatus>(status.paused ? "/sources/scraping/resume" : "/sources/scraping/pause"),
+    onSuccess: (r) => {
+      toast.success(r.paused ? "Scraping paused" : "Scraping resumed", {
+        description: r.paused ? "Scheduled runs are skipped and running crawls stop within a few seconds." : "Portals run again on their schedules.",
+      });
+      done(r);
+    },
+    onError: (e) => toast.error(errMsg(e)),
+  });
+  const saveCap = useMutation({
+    mutationFn: () => api.patch<ScrapingStatus>("/sources/scraping", { daily_request_cap: Number(cap) }),
+    onSuccess: (r) => {
+      toast.success("Daily limit saved");
+      done(r);
+    },
+    onError: (e) => toast.error(errMsg(e)),
+  });
+  return (
+    <Card className={cn("flex flex-wrap items-center gap-x-4 gap-y-2 p-3 text-sm", status.paused && "border-warning bg-warning-soft/40")}>
+      {status.paused ? (
+        <p className="flex items-center gap-2 font-medium text-warning-text">
+          <Pause className="size-4" aria-hidden /> Scraping is paused{status.paused_by ? ` by ${status.paused_by}` : ""}
+          {status.paused_at ? ` since ${timeOnly(status.paused_at)}` : ""}. Scheduled runs are skipped.
+        </p>
+      ) : (
+        <p className="flex items-center gap-2 text-muted-foreground">
+          <ShieldCheck className="size-4 text-success-text" aria-hidden />
+          Polite fetching: 1 request/second per portal, one run at a time, 6-hour back-off if a portal refuses us
+          {status.running > 0 && <Badge tone="info">{status.running} running</Badge>}
+        </p>
+      )}
+      <div className="ml-auto flex flex-wrap items-center gap-2">
+        {isAdmin && (
+          <form
+            className="flex items-center gap-1.5"
+            onSubmit={(e) => {
+              e.preventDefault();
+              saveCap.mutate();
+            }}
+          >
+            <label htmlFor="cap" className="text-xs text-muted-foreground whitespace-nowrap">
+              Daily limit per portal
+            </label>
+            <Input id="cap" type="number" min={100} max={50000} step={100} className="h-8 w-24" value={cap} onChange={(e) => setCap(e.target.value)} />
+            {Number(cap) !== status.daily_request_cap && (
+              <Button type="submit" size="sm" variant="secondary" loading={saveCap.isPending}>
+                Save
+              </Button>
+            )}
+          </form>
+        )}
+        {!isAdmin && <span className="text-xs text-muted-foreground">Daily limit {num(status.daily_request_cap)} requests per portal</span>}
+        {isManager && (
+          <Button variant={status.paused ? "primary" : "secondary"} size="sm" onClick={() => toggle.mutate()} loading={toggle.isPending}>
+            {status.paused ? <Play /> : <Pause />} {status.paused ? "Resume all" : "Pause all"}
+          </Button>
+        )}
+      </div>
+    </Card>
+  );
+}
 
 function RunsSheet({ source, onClose }: { source: SourceOut | null; onClose: () => void }) {
   const q = useQuery({
@@ -197,7 +273,28 @@ export default function SourcesPage() {
   const [runs, setRuns] = useState<SourceOut | null>(null);
   const [add, setAdd] = useState(false);
   const [watching, setWatching] = useState(false);
-  const q = useQuery({ queryKey: ["sources"], queryFn: () => api.get<SourceOut[]>("/sources"), refetchInterval: watching ? 10000 : false });
+  const q = useQuery({
+    queryKey: ["sources"],
+    queryFn: () => api.get<SourceOut[]>("/sources"),
+    refetchInterval: (query) => (watching || query.state.data?.some((x) => x.active_run) ? 10000 : false),
+  });
+  const status = useQuery({ queryKey: ["sources", "scraping"], queryFn: () => api.get<ScrapingStatus>("/sources/scraping"), refetchInterval: 30000 });
+  const stop = useMutation({
+    mutationFn: (id: string) => api.post<CrawlRunOut | null>(`/sources/${id}/stop`),
+    onSuccess: (r) => {
+      toast.success(r ? "Stopping" : "Nothing running", { description: r ? "The crawl stops after its current request and keeps what it saved." : undefined });
+      qc.invalidateQueries({ queryKey: ["sources"] });
+    },
+    onError: (e) => toast.error(errMsg(e)),
+  });
+  const retry = useMutation({
+    mutationFn: (id: string) => api.post(`/sources/${id}/clear-cooldown`),
+    onSuccess: () => {
+      toast.success("Back-off cleared", { description: "The portal runs again at its next scheduled time, or press Run." });
+      qc.invalidateQueries({ queryKey: ["sources"] });
+    },
+    onError: (e) => toast.error(errMsg(e)),
+  });
   const toggle = useMutation({
     mutationFn: ({ id, enabled }: { id: string; enabled: boolean }) => api.patch(`/sources/${id}`, { enabled }),
     onSuccess: (_r, v) => {
@@ -214,7 +311,7 @@ export default function SourcesPage() {
         setWatching(true);
         setTimeout(() => setWatching(false), 30 * 60 * 1000);
       } else if (r.status === "skipped") {
-        toast.message("Nothing fetched", { description: "This portal's fetcher is not built yet (CPPP and state portals arrive in stage 2)." });
+        toast.message("Not run", { description: r.log.split("\n").pop()?.replace(/^Not run: /, "") });
       } else {
         toast.error(`Run ${r.status}`, { description: r.log.split("\n").pop() });
       }
@@ -236,6 +333,7 @@ export default function SourcesPage() {
           )
         }
       />
+      {status.data && <SafetyBar key={status.data.daily_request_cap} status={status.data} isManager={isManager} isAdmin={isAdmin} />}
       {q.isError ? (
         <ErrorState error={q.error} onRetry={() => q.refetch()} />
       ) : !q.data ? (
@@ -291,7 +389,11 @@ export default function SourcesPage() {
                       <span title={s.schedule_cron ?? undefined}>{humanCron(s.schedule_cron)}</span>
                     </td>
                     <td className="px-3 py-2.5 whitespace-nowrap">
-                      {s.last_run_at ? (
+                      {s.active_run ? (
+                        <Badge tone={RUN_TONE[s.active_run] ?? "info"} className="capitalize">
+                          {s.active_run}…
+                        </Badge>
+                      ) : s.last_run_at ? (
                         <Tooltip content={dateTime(s.last_run_at)}>
                           <span tabIndex={0}>
                             {relative(s.last_run_at)}
@@ -301,14 +403,23 @@ export default function SourcesPage() {
                       ) : (
                         <span className="text-muted-foreground">Never</span>
                       )}
+                      {s.requests_today > 0 && <span className="block text-xs text-muted-foreground">{num(s.requests_today)} requests today</span>}
                     </td>
                     <td className="num px-3 py-2.5 text-right">
                       {num(s.tenders_total)} <span className="text-xs text-muted-foreground">({num(s.tenders_7d)})</span>
                     </td>
                     <td className="px-3 py-2.5">
-                      <span className={cn("inline-flex items-center gap-1 text-xs font-medium whitespace-nowrap", h.cls)}>
-                        <h.icon className="size-4" aria-hidden /> {h.label}
-                      </span>
+                      {s.cooldown_until ? (
+                        <Tooltip content={s.cooldown_reason ?? "The portal refused our requests"}>
+                          <span tabIndex={0} className="inline-flex items-center gap-1 text-xs font-medium whitespace-nowrap text-warning-text">
+                            <Hourglass className="size-4" aria-hidden /> Backing off until {timeOnly(s.cooldown_until)}
+                          </span>
+                        </Tooltip>
+                      ) : (
+                        <span className={cn("inline-flex items-center gap-1 text-xs font-medium whitespace-nowrap", h.cls)}>
+                          <h.icon className="size-4" aria-hidden /> {h.label}
+                        </span>
+                      )}
                     </td>
                     <td className="px-3 py-2.5">
                       <div className="flex justify-end gap-1">
@@ -317,11 +428,27 @@ export default function SourcesPage() {
                             <History />
                           </Button>
                         </Tooltip>
-                        {isManager && (
-                          <Button variant="secondary" size="sm" onClick={() => run.mutate(s.id)} loading={run.isPending && run.variables === s.id}>
-                            <Play /> Run
+                        {isAdmin && s.cooldown_until && (
+                          <Button variant="ghost" size="sm" onClick={() => retry.mutate(s.id)} loading={retry.isPending && retry.variables === s.id}>
+                            Try again now
                           </Button>
                         )}
+                        {isManager &&
+                          (s.active_run === "queued" || s.active_run === "running" ? (
+                            <Button variant="secondary" size="sm" onClick={() => stop.mutate(s.id)} loading={stop.isPending && stop.variables === s.id}>
+                              <Square /> Stop
+                            </Button>
+                          ) : (
+                            <Button
+                              variant="secondary"
+                              size="sm"
+                              disabled={s.active_run === "stopping"}
+                              onClick={() => run.mutate(s.id)}
+                              loading={run.isPending && run.variables === s.id}
+                            >
+                              <Play /> Run
+                            </Button>
+                          ))}
                       </div>
                     </td>
                   </tr>

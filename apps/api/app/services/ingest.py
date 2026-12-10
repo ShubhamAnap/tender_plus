@@ -58,7 +58,7 @@ def ensure_portals(db: Session, org_id: uuid.UUID = DEFAULT_ORG_ID) -> dict[str,
 
 
 # Families with a working fetcher. Others stay disabled until their phase lands.
-IMPLEMENTED_FAMILIES = {"gem"}
+IMPLEMENTED_FAMILIES = {"gem", "gepnic"}
 
 
 # ---------------------------------------------------------------- buyers
