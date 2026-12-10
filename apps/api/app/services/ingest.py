@@ -151,6 +151,37 @@ def upsert_tender(db: Session, portal: SourcePortal, portal_tender_id: str, data
     return t, created, changes
 
 
+def record_reverse_auction(db: Session, portal: SourcePortal, parent_ref: str, ra_number: str, ra_portal_id: str,
+                           ra_start_at: datetime | None, ra_end_at: datetime | None) -> Tender | None:
+    """A GeM reverse auction (RA) was announced for a bid we hold: note it on the parent tender, add a
+    corrigendum-style entry to its history and tell the tracker owner. Returns the parent, or None if unknown."""
+    t = db.scalar(select(Tender).where(Tender.portal_id == portal.id, Tender.ref_no == parent_ref))
+    if t is None:
+        return None
+    new = t.ra_number != ra_number
+    changed_end = not new and ra_end_at is not None and t.ra_end_at != ra_end_at
+    t.ra_number, t.ra_portal_id = ra_number, ra_portal_id
+    if ra_end_at is not None:
+        t.ra_end_at = ra_end_at
+    if not (new or changed_end):
+        return t
+    now = datetime.now(IST)
+    when = f"{ra_end_at.astimezone(IST):%d %b %Y %H:%M} IST" if ra_end_at else "date not given"
+    if new:
+        title = f"Reverse auction {ra_number} announced — ends {when}"
+        changes = [{"field": "Reverse auction", "old": "—", "new": ra_number}]
+        if ra_start_at:
+            changes.append({"field": "RA starts", "old": "—", "new": f"{ra_start_at.astimezone(IST):%d %b %Y %H:%M} IST"})
+        changes.append({"field": "RA ends", "old": "—", "new": when})
+    else:
+        title = f"Reverse auction {ra_number} end changed — now {when}"
+        changes = [{"field": "RA ends", "old": "earlier date", "new": when}]
+    db.add(Corrigendum(org_id=t.org_id, tender_id=t.id, published_at=now, title=title[:500], changes=changes, is_demo=False))
+    notify_tracked(db, t, "corrigendum", title, t.title[:200], email=("corrigendum.html", {"changes": changes}))
+    db.flush()
+    return t
+
+
 # ---------------------------------------------------------------- results
 
 
@@ -160,12 +191,14 @@ def save_scraped_results(db: Session, tender: Tender, rows: list[dict[str, Any]]
 
     if not rows:
         return 0
+    from app.services.result_alerts import current_winner, notify_results
+
     winner = next((r for r in rows if r.get("is_winner")), None) or next((r for r in rows if r.get("rank") == 1), None)
+    before = current_winner(db, tender.id)
     saved = save_results(db, tender, rows, "scraped", winner.get("quoted_price") if winner else None, datetime.now(IST), source_url, replace=True)
     mark_us(db, tender.org_id)
-    if winner:
-        notify_tracked(db, tender, "alert", f"Result published: winner {winner['bidder_name']}", tender.title[:200],
-                       email=("result.html", {"rows": rows[:10]}))
+    # tracked owner + matching alert profiles + watched competitors; nothing if the winner is unchanged
+    notify_results(db, tender, previous_winner=before)
     return len(saved)
 
 

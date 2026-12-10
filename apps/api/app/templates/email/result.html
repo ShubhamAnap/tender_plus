@@ -1,13 +1,13 @@
 {% extends "base.html" %}
 {% block content %}
-<p style="margin:0 0 12px 0;font-size:14px;">The result was published for a tender you track:</p>
+<p style="margin:0 0 12px 0;font-size:14px;">The result was published for this tender{% if reasons %} — you are getting this because {{ reasons }}{% endif %}:</p>
 <div style="font-size:15px;font-weight:600;margin-bottom:12px;">{{ tender.title }}</div>
 <table role="presentation" width="100%" cellpadding="8" cellspacing="0" style="font-size:13px;border:1px solid #E2E8F0;border-radius:8px;">
   <tr style="background:#F8FAFC;"><th align="left">Rank</th><th align="left">Bidder</th><th align="right">Quoted price</th></tr>
   {% for r in rows %}
   <tr>
     <td style="font-weight:600;color:{% if r.rank == 1 %}#CA8A04{% elif r.rank == 2 %}#64748B{% elif r.rank == 3 %}#B45309{% else %}#0F172A{% endif %};">{{ 'L' ~ r.rank if r.rank else '—' }}</td>
-    <td>{{ r.bidder_name }}{% if r.technical_status == 'disqualified' %} <span style="color:#DC2626;font-size:11px;">disqualified</span>{% endif %}</td>
+    <td>{{ r.bidder_name }}{% if r.is_us %} <b style="color:#0F766E;font-size:11px;">(you)</b>{% endif %}{% if r.watched %} <span style="color:#7C3AED;font-size:11px;">watched</span>{% endif %}{% if r.technical_status == 'disqualified' %} <span style="color:#DC2626;font-size:11px;">disqualified</span>{% endif %}</td>
     <td align="right">{{ r.quoted_price|inr_short if r.quoted_price else '—' }}</td>
   </tr>
   {% endfor %}

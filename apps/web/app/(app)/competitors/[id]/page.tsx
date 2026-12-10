@@ -2,7 +2,7 @@
 
 import type { CompetitorProfile } from "@tenderpulse/api-client";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, Pencil, Scale, X } from "lucide-react";
+import { ArrowLeft, Eye, EyeOff, Pencil, Scale, X } from "lucide-react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
@@ -102,6 +102,25 @@ function EditDialog({ c, open, onOpenChange }: { c: CompetitorProfile; open: boo
   );
 }
 
+function WatchButton({ c }: { c: CompetitorProfile }) {
+  const qc = useQueryClient();
+  const m = useMutation({
+    mutationFn: (watched: boolean) => api.patch(`/competitors/${c.id}`, { watched }),
+    onSuccess: (_d, watched) => {
+      toast.success(watched ? `Watching ${c.name}` : `Stopped watching ${c.name}`, {
+        description: watched ? "Everyone in your team gets a result alert when they bid." : undefined,
+      });
+      qc.invalidateQueries({ queryKey: ["competitors"] });
+    },
+    onError: (e) => toast.error(errMsg(e)),
+  });
+  return (
+    <Button variant={c.watched ? "primary" : "secondary"} aria-pressed={c.watched} loading={m.isPending} onClick={() => m.mutate(!c.watched)}>
+      {c.watched ? <EyeOff /> : <Eye />} {c.watched ? "Unwatch" : "Watch"}
+    </Button>
+  );
+}
+
 export default function CompetitorProfilePage() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
@@ -138,6 +157,7 @@ export default function CompetitorProfilePage() {
           <h1 className="flex flex-wrap items-center gap-2 text-2xl font-semibold tracking-tight">
             {c.name}
             {c.is_us && <Badge tone="primary">Us</Badge>}
+            {c.watched && <Badge tone="info">Watched</Badge>}
             <DemoBadge show={c.is_demo} />
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
@@ -155,6 +175,7 @@ export default function CompetitorProfilePage() {
           <Button asChild variant="secondary">
             <Link href={`/results?bidder=${c.id}&bidder_name=${encodeURIComponent(c.name)}`}>All results</Link>
           </Button>
+          {canEdit && !c.is_us && <WatchButton c={c} />}
           {canEdit && (
             <Button variant="secondary" onClick={() => setEdit(true)}>
               <Pencil /> Edit

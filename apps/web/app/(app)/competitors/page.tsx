@@ -187,6 +187,7 @@ function CompetitorsInner() {
                             {c.name}
                           </Link>
                           {c.is_us && <Badge tone="primary" className="ml-2">Us</Badge>}
+                          {c.watched && <Badge tone="info" className="ml-2">Watched</Badge>}
                           <DemoBadge show={c.is_demo} />
                           {c.aliases.length > 0 && <p className="truncate text-xs text-muted-foreground">aka {c.aliases.slice(0, 2).join(", ")}</p>}
                           {c.state && <p className="text-xs text-muted-foreground">{c.state}</p>}

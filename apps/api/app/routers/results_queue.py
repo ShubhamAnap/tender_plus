@@ -15,6 +15,7 @@ from app.schemas.common import OkOut, Page, UserMini
 from app.schemas.misc import BulkIdsIn, CaptureIn, ParsedRow, ParseOut, QueueAssignIn, QueueItemOut
 from app.services.filters import items_for_ids
 from app.services.normalise import normalise_bidder_name
+from app.services.result_alerts import current_winner, notify_results
 from app.services.results_parser import parse_result_html
 from app.routers.results import save_results
 
@@ -97,7 +98,9 @@ def capture(item_id: uuid.UUID, body: CaptureIn, user: Editor, db: DB, request: 
          "quoted_price": r.quoted_price, "technical_status": r.technical_status}
         for r in body.rows
     ]
+    before = current_winner(db, it.tender.id)
     saved = save_results(db, it.tender, rows, "queue", body.awarded_value, datetime.now(IST), it.url)
+    notify_results(db, it.tender, previous_winner=before)
     it.status = "captured"
     it.captured_at = datetime.now(IST)
     it.assigned_to = it.assigned_to or user.id

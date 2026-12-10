@@ -20,6 +20,12 @@ def dispatch(frequency: str) -> dict[str, int]:
         return alerts.dispatch_all(db, frequency)
 
 
+@celery_app.task(name="alerts.dispatch_due")
+def dispatch_due() -> dict[str, int]:
+    with SessionLocal() as db:
+        return alerts.dispatch_due(db)
+
+
 @celery_app.task(name="tracking.deadline_reminders")
 def deadline_reminders() -> int:
     """Remind owners at 7/3/1 days before the deadline of tracked tenders (once per threshold)."""

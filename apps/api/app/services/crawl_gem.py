@@ -17,11 +17,12 @@ from sqlalchemy.orm import Session
 
 from app.core.config import IST
 from app.models import BidTracking, CrawlRun, ExtractedFields, SourcePortal, Tender, TenderDocument
+from app.scrapers.apify import ApifyConfig, build_input, item_to_bid, run_actor
 from app.scrapers.gem_client import GemClient, GemError
 from app.scrapers.gem_parse import GemBid, bid_from_doc, has_bid_details, parse_bid_pdf_text, parse_result_html, pdf_text
 from app.services import settings_store
 from app.services.india import canonical_state
-from app.services.ingest import find_or_create_buyer, results_exist, save_scraped_results, upsert_tender
+from app.services.ingest import find_or_create_buyer, record_reverse_auction, results_exist, save_scraped_results, upsert_tender
 from app.services.relevance import score_text
 
 MAX_PAGES_PER_TERM = 80  # 800 bids per keyword on the first run; later runs stop at already-seen bids
@@ -35,7 +36,7 @@ RESULT_WINDOW = timedelta(days=120)  # stop looking for a result this long after
 class RunLog:
     def __init__(self) -> None:
         self.lines: list[str] = []
-        self.new = self.updated = self.errors = 0
+        self.new = self.updated = self.errors = self.ras = 0
 
     def __call__(self, msg: str) -> None:
         self.lines.append(f"{datetime.now(IST):%H:%M:%S} {msg}")
@@ -94,9 +95,16 @@ def crawl_bid_list(db: Session, portal: SourcePortal, gem: GemClient, log: RunLo
                         continue
                     if since and bid.bid_start_at and bid.bid_start_at < since:
                         reached_old = True
-                    if bid.b_id in seen or bid.kind != "bid":
-                        continue  # reverse auctions belong to their parent bid (RA tracking comes later)
+                    if bid.b_id in seen:
+                        continue
                     seen.add(bid.b_id)
+                    if bid.kind != "bid":
+                        # A reverse auction belongs to its parent bid: note it there (direct RAs have no parent).
+                        if bid.kind == "ra" and bid.parent_bid_number:
+                            parent = record_reverse_auction(db, portal, bid.parent_bid_number, bid.bid_number, bid.b_id, bid.bid_start_at, bid.bid_end_at)
+                            if parent is not None:
+                                log.ras += 1
+                        continue
                     score, tags = score_text(bid.title, bid.description, dictionary)
                     exists = db.scalar(select(Tender.id).where(Tender.portal_id == portal.id, Tender.portal_tender_id == bid.b_id))
                     if score <= 0 and exists is None:
@@ -269,6 +277,50 @@ def fetch_results(db: Session, portal: SourcePortal, gem: GemClient, log: RunLog
         log(f"Checked {checked} closed bid(s) for results: {found} result(s) published and saved")
 
 
+def fetch_ra_results(db: Session, portal: SourcePortal, gem: GemClient, log: RunLog) -> None:
+    """After a reverse auction ends, its own result page (RA DETAILS) holds the final prices: they replace
+    the bid's result rows, and result alerts go out again only if the winner changed."""
+    now = datetime.now(IST)
+    q = (
+        select(Tender)
+        .where(
+            Tender.portal_id == portal.id, Tender.is_demo.is_(False), Tender.ra_portal_id.is_not(None), Tender.ra_result_at.is_(None),
+            Tender.ra_end_at < now, Tender.ra_end_at > now - RESULT_WINDOW, Tender.status != "cancelled",
+            or_(Tender.result_checked_at.is_(None), Tender.result_checked_at < now - RESULT_RECHECK),
+        )
+        .order_by(Tender.ra_end_at.desc())
+        .limit(RESULT_LIMIT)
+    )
+    found = checked = 0
+    for t in db.scalars(q).unique().all():
+        url = f"https://bidplus.gem.gov.in/bidding/bid/getBidResultView/{t.ra_portal_id}"
+        try:
+            status, ctype, body = gem.get(url)
+        except GemError:
+            raise
+        except Exception:  # noqa: BLE001
+            log.errors += 1
+            continue
+        checked += 1
+        t.result_checked_at = now
+        if status != 200 or "html" not in ctype:
+            continue
+        res = parse_result_html(body.decode("utf-8", errors="replace"))
+        if res.bid_number and t.ra_number and res.bid_number != t.ra_number:
+            log(f"{t.ra_number}: RA result page shows {res.bid_number}, skipped")
+            continue
+        if res.has_financial and any(r.rank for r in res.rows):
+            rows = [{"bidder_name": r.bidder_name, "rank": r.rank, "quoted_price": r.quoted_price, "technical_status": r.technical_status,
+                     "is_winner": r.is_winner} for r in res.rows]
+            save_scraped_results(db, t, rows, url)
+            t.ra_result_at = now
+            found += 1
+        db.commit()
+    db.commit()
+    if checked:
+        log(f"Checked {checked} finished reverse auction(s): {found} final RA result(s) saved")
+
+
 def close_expired(db: Session, portal: SourcePortal) -> int:
     now = datetime.now(IST)
     rows = db.scalars(select(Tender).where(Tender.portal_id == portal.id, Tender.status == "open", Tender.bid_end_at < now)).unique().all()
@@ -276,6 +328,62 @@ def close_expired(db: Session, portal: SourcePortal) -> int:
         t.status = "closed"
     db.commit()
     return len(rows)
+
+
+# ---------------------------------------------------------------- Apify fallback
+
+
+def apify_config(db: Session, org_id: uuid.UUID) -> ApifyConfig:
+    integ = settings_store.get_raw(db, org_id, "integrations")
+    try:
+        max_items = max(1, min(int(integ.get("apify_max_items") or 200), 5000))
+    except (TypeError, ValueError):
+        max_items = 200
+    return ApifyConfig(
+        token=settings_store.get_secret(db, org_id, "integrations", "apify_token") or "",
+        actor=str(integ.get("apify_gem_actor") or ""), mode=str(integ.get("apify_gem_mode") or "off"),
+        max_items=max_items, input_template=str(integ.get("apify_gem_input") or ""),
+    )
+
+
+def ingest_apify(db: Session, portal: SourcePortal, cfg: ApifyConfig, log: RunLog) -> None:
+    """Fetch bids through the configured Apify actor and store the relevant ones (same rules as our own crawl)."""
+    dictionary = settings_store.get_raw(db, portal.org_id, "keywords")
+    terms = search_terms(dictionary)
+    log(f"Apify: running actor {cfg.actor} for {len(terms)} keyword(s), at most {cfg.max_items} items")
+    items = run_actor(cfg, build_input(cfg, terms))
+    stored = skipped = unreadable = 0
+    for item in items:
+        bid = item_to_bid(item)
+        if bid is None:
+            unreadable += 1
+            continue
+        if bid.kind != "bid":
+            if bid.kind == "ra" and bid.parent_bid_number and record_reverse_auction(
+                db, portal, bid.parent_bid_number, bid.bid_number, bid.b_id, bid.bid_start_at, bid.bid_end_at
+            ) is not None:
+                log.ras += 1
+            continue
+        score, tags = score_text(bid.title, bid.description, dictionary)
+        existing = db.scalar(
+            select(Tender).where(Tender.portal_id == portal.id, or_(Tender.portal_tender_id == bid.b_id, Tender.ref_no == bid.bid_number))
+        )
+        if score <= 0 and existing is None:
+            skipped += 1
+            continue
+        buyer = find_or_create_buyer(db, portal.org_id, bid.department or bid.ministry or "GeM buyer", bid.ministry, bid.department, canonical_state(bid.ministry))
+        data = _tender_data(bid, score, tags)
+        data["buyer_id"] = buyer.id
+        if not bid.b_id.isdigit():  # no GeM id from the actor: keep any link it gave, else the public bid list
+            data["source_url"] = str(item.get("url") or "https://bidplus.gem.gov.in/all-bids")
+        _, created, _ = upsert_tender(db, portal, existing.portal_tender_id if existing else bid.b_id, data)
+        stored += 1
+        if created:
+            log.new += 1
+        else:
+            log.updated += 1
+    db.commit()
+    log(f"Apify: {len(items)} item(s) returned, {stored} relevant saved/updated, {skipped} not relevant, {unreadable} unreadable")
 
 
 # ---------------------------------------------------------------- run
@@ -299,24 +407,41 @@ def run(db: Session, portal_id: uuid.UUID, run_id: uuid.UUID | None = None, step
     )
     since = last_ok - timedelta(days=1) if last_ok else None
     status = "success"
+    apify = apify_config(db, portal.org_id)
     try:
-        with GemClient() as gem:
+        if apify.enabled and apify.mode == "only":
             if "bids" in steps:
-                crawl_bid_list(db, portal, gem, log, since)
+                ingest_apify(db, portal, apify, log)
             closed = close_expired(db, portal)
-            if closed:
-                log(f"{closed} tender(s) passed their deadline and are now closed")
-            if "details" in steps:
-                fetch_details(db, portal, gem, log)
-            if "results" in steps:
-                fetch_results(db, portal, gem, log)
-            log(f"Done: {log.new} new, {log.updated} updated, {gem.requests} requests to GeM")
+            log(f"Done (Apify only): {log.new} new, {log.updated} updated, {closed} closed")
+        else:
+            with GemClient() as gem:
+                if "bids" in steps:
+                    crawl_bid_list(db, portal, gem, log, since)
+                closed = close_expired(db, portal)
+                if closed:
+                    log(f"{closed} tender(s) passed their deadline and are now closed")
+                if "details" in steps:
+                    fetch_details(db, portal, gem, log)
+                if "results" in steps:
+                    fetch_ra_results(db, portal, gem, log)
+                    fetch_results(db, portal, gem, log)
+                log(f"Done: {log.new} new, {log.updated} updated, {log.ras} reverse auction(s) noted, {gem.requests} requests to GeM")
     except Exception as exc:  # noqa: BLE001 - record the failure on the Sources page
         db.rollback()
         status = "failed" if (log.new + log.updated) == 0 else "partial"
         log(f"Stopped: {exc}")
         log.lines.extend(traceback.format_exc().splitlines()[-6:])
         log.errors += 1
+        if apify.enabled and apify.mode == "fallback" and "bids" in steps and status == "failed":
+            try:
+                log("Our own GeM fetch failed: trying the Apify fallback")
+                ingest_apify(db, portal, apify, log)
+                status = "partial" if (log.new + log.updated) else "failed"
+            except Exception as aexc:  # noqa: BLE001 - includes ApifyError
+                db.rollback()
+                log.errors += 1
+                log(f"Apify fallback failed too: {aexc}")
     cr = db.get(CrawlRun, cr.id)
     portal = db.get(SourcePortal, portal_id)
     cr.finished_at = datetime.now(IST)

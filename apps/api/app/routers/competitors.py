@@ -40,7 +40,7 @@ IST_MIN = datetime(1970, 1, 1, tzinfo=IST)
 def _item(r: Any) -> CompetitorListItem:
     b: Bidder = r[0]
     return CompetitorListItem(
-        id=b.id, name=b.name, aliases=list(b.aliases or []), state=b.state, is_us=b.is_us,
+        id=b.id, name=b.name, aliases=list(b.aliases or []), state=b.state, is_us=b.is_us, watched=b.watched,
         participated=r.participated, wins=r.wins, win_rate=(r.wins / r.participated) if r.participated else 0.0,
         avg_discount_pct=round(float(r.avg_discount), 2) if r.avg_discount is not None else None,
         states_active=r.states_active, last_seen=r.last_seen, is_demo=b.is_demo,
@@ -292,7 +292,7 @@ def profile(bidder_id: uuid.UUID, user: CurrentUser, db: DB) -> CompetitorProfil
     ]
     return CompetitorProfile(
         id=b.id, name=b.name, normalised_name=b.normalised_name, aliases=list(b.aliases or []), gstin=b.gstin, state=b.state,
-        is_us=b.is_us, notes=b.notes, is_demo=b.is_demo, participated=stats.participated, wins=stats.wins,
+        is_us=b.is_us, watched=b.watched, notes=b.notes, is_demo=b.is_demo, participated=stats.participated, wins=stats.wins,
         win_rate=(stats.wins / stats.participated) if stats.participated else 0.0,
         avg_discount_pct=round(float(stats.avg_discount), 2) if stats.avg_discount is not None else None,
         total_won_value=float(stats.won_value or 0),

@@ -265,6 +265,9 @@ def get_tender(tender_id: uuid.UUID, user: CurrentUser, db: DB) -> TenderDetail:
         duplicates=duplicates,
         tracking=TrackingOut.model_validate(t.tracking) if t.tracking else None,
         queue_item_id=queue_id,
+        ra_number=t.ra_number,
+        ra_end_at=t.ra_end_at,
+        ra_url=f"https://bidplus.gem.gov.in/showradocumentPdf/{t.ra_portal_id}" if t.ra_portal_id else None,
     )
 
 

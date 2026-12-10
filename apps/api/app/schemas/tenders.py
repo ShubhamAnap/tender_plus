@@ -250,6 +250,10 @@ class TenderDetail(TenderListItem):
     duplicates: list[DuplicateOut]
     tracking: TrackingOut | None
     queue_item_id: uuid.UUID | None = None
+    # GeM reverse auction that followed the bid (its result replaces the bid result once published)
+    ra_number: str | None = None
+    ra_end_at: datetime | None = None
+    ra_url: str | None = None
 
 
 class SimilarTender(BaseModel):

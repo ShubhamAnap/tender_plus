@@ -6,7 +6,7 @@ from typing import Annotated, Any
 
 from fastapi import APIRouter, Query, Request
 from fastapi.responses import Response
-from sqlalchemy import exists, func, or_, select
+from sqlalchemy import delete, exists, func, or_, select
 from sqlalchemy.orm import Session, aliased
 
 from app.core.config import IST
@@ -17,6 +17,8 @@ from app.schemas.common import Page
 from app.schemas.misc import ManualResultIn, ResultSummary
 from app.services.export import Column, build_workbook, xlsx_filename
 from app.services.normalise import normalise_bidder_name
+from app.services.result_alerts import current_winner, notify_results
+
 
 router = APIRouter(prefix="/results", tags=["results"])
 
@@ -219,9 +221,10 @@ def save_results(
     award_date: datetime | None, source_url: str | None, replace: bool = True,
 ) -> list[BidResult]:
     if replace:
-        for r in list(tender.results):
-            db.delete(r)
+        # delete in SQL: the tender.results relationship may be a stale cached list within this session
         db.flush()
+        db.execute(delete(BidResult).where(BidResult.tender_id == tender.id))
+        db.expire(tender, ["results"])
     saved = []
     winner_marked = any(r.get("is_winner") for r in rows)
     for r in rows:
@@ -254,7 +257,9 @@ def add_results(body: ManualResultIn, user: Editor, db: DB, request: Request) ->
     if t is None or t.org_id != user.org_id:
         raise not_found("Tender")
     award_dt = datetime.combine(body.award_date, time(12), tzinfo=IST) if body.award_date else datetime.now(IST)
+    before = current_winner(db, t.id)
     saved = save_results(db, t, [r.model_dump() for r in body.rows], "manual", body.awarded_value, award_dt, body.source_url, body.replace_existing)
+    notify_results(db, t, previous_winner=before)
     audit(db, user, "results.manual", "tender", t.id, {"rows": len(saved)}, request)
     db.commit()
     return {"saved": len(saved)}

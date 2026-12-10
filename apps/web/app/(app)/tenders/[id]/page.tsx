@@ -132,6 +132,19 @@ function TenderDetail() {
             )}
             <span>{[t.district, t.state].filter(Boolean).join(", ")}</span>
           </div>
+          {t.ra_number && (
+            <p className="mt-2 text-sm">
+              <Badge tone="info" className="mr-2 align-middle">Reverse auction</Badge>
+              {t.ra_url ? (
+                <a href={t.ra_url} target="_blank" rel="noreferrer" className="font-mono text-xs underline underline-offset-2">
+                  {t.ra_number}
+                </a>
+              ) : (
+                <span className="font-mono text-xs">{t.ra_number}</span>
+              )}
+              {t.ra_end_at && <span className="text-muted-foreground"> · ends {dateTime(t.ra_end_at)}</span>}
+            </p>
+          )}
           <dl className="mt-4 flex flex-wrap gap-x-8 gap-y-2">
             <div>
               <dt className="text-xs text-muted-foreground">Tender value</dt>

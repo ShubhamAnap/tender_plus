@@ -2,9 +2,10 @@ from __future__ import annotations
 
 import uuid
 from datetime import date, datetime
+import re
 from typing import Any, Literal
 
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import BaseModel, EmailStr, Field, field_validator
 
 from app.schemas.common import ORM, UserMini
 from app.schemas.tenders import TenderListItem
@@ -14,6 +15,24 @@ from app.schemas.tenders import TenderListItem
 Frequency = Literal["instant", "hourly", "daily_digest", "weekly"]
 # WhatsApp is optional and non-blocking (plan §7.11): if not configured it is skipped, failures never block other channels.
 Channel = Literal["email", "in_app", "push", "whatsapp"]
+_HHMM = re.compile(r"^([01]\d|2[0-3]):([0-5]\d)$")
+
+
+def clean_send_times(v: list[str] | None) -> list[str] | None:
+    """HH:MM in IST, rounded down to the 15-minute dispatch slot, de-duplicated, at most 4 a day."""
+    if v is None:
+        return None
+    out: list[str] = []
+    for t in v:
+        m = _HHMM.match((t or "").strip())
+        if not m:
+            raise ValueError(f"Send time '{t}' must look like 09:00")
+        slot = f"{m.group(1)}:{int(m.group(2)) // 15 * 15:02d}"
+        if slot not in out:
+            out.append(slot)
+    if len(out) > 4:
+        raise ValueError("At most 4 send times a day")
+    return sorted(out)
 
 
 class ProfileBase(BaseModel):
@@ -32,7 +51,12 @@ class ProfileBase(BaseModel):
     frequency: Frequency = "daily_digest"
     channels: list[Channel] = Field(default_factory=lambda: ["email", "in_app"])
     recipients: list[str] = Field(default_factory=list)
+    send_times: list[str] = Field(default_factory=lambda: ["09:00", "17:00"])
+    attach_documents: bool = True
+    result_alerts: bool = True
     active: bool = True
+
+    _times = field_validator("send_times")(clean_send_times)
 
 
 class ProfileCreate(ProfileBase):
@@ -55,7 +79,12 @@ class ProfileUpdate(BaseModel):
     frequency: Frequency | None = None
     channels: list[Channel] | None = None
     recipients: list[str] | None = None
+    send_times: list[str] | None = None
+    attach_documents: bool | None = None
+    result_alerts: bool | None = None
     active: bool | None = None
+
+    _times = field_validator("send_times")(clean_send_times)
 
 
 class ProfileOut(ProfileBase, ORM):
@@ -146,6 +175,7 @@ class CompetitorListItem(BaseModel):
     aliases: list[str]
     state: str | None
     is_us: bool
+    watched: bool = False
     participated: int
     wins: int
     win_rate: float
@@ -203,6 +233,7 @@ class CompetitorProfile(BaseModel):
     gstin: str | None
     state: str | None
     is_us: bool
+    watched: bool = False
     notes: str | None
     is_demo: bool
     participated: int
@@ -291,6 +322,7 @@ class CompetitorUpdate(BaseModel):
     gstin: str | None = None
     state: str | None = None
     notes: str | None = None
+    watched: bool | None = None
 
 
 # ---------------------------------------------------------------- results queue

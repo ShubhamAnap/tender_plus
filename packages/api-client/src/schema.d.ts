@@ -1002,7 +1002,7 @@ export interface paths {
         put?: never;
         /**
          * Run Now
-         * @description Phase 0: records a crawl_run but does NOT scrape — spiders arrive in Phase 1/2.
+         * @description Queue a real crawl for portals with a fetcher (GeM); other families record a 'skipped' run.
          */
         post: operations["run_now_sources__source_id__run_post"];
         delete?: never;
@@ -1633,6 +1633,11 @@ export interface components {
             state: string | null;
             /** Is Us */
             is_us: boolean;
+            /**
+             * Watched
+             * @default false
+             */
+            watched: boolean;
             /** Participated */
             participated: number;
             /** Wins */
@@ -1667,6 +1672,11 @@ export interface components {
             state: string | null;
             /** Is Us */
             is_us: boolean;
+            /**
+             * Watched
+             * @default false
+             */
+            watched: boolean;
             /** Notes */
             notes: string | null;
             /** Is Demo */
@@ -1732,6 +1742,8 @@ export interface components {
             state?: string | null;
             /** Notes */
             notes?: string | null;
+            /** Watched */
+            watched?: boolean | null;
         };
         /** CorrigendumOut */
         CorrigendumOut: {
@@ -2324,6 +2336,18 @@ export interface components {
             channels?: ("email" | "in_app" | "push" | "whatsapp")[];
             /** Recipients */
             recipients?: string[];
+            /** Send Times */
+            send_times?: string[];
+            /**
+             * Attach Documents
+             * @default true
+             */
+            attach_documents: boolean;
+            /**
+             * Result Alerts
+             * @default true
+             */
+            result_alerts: boolean;
             /**
              * Active
              * @default true
@@ -2370,6 +2394,18 @@ export interface components {
             channels?: ("email" | "in_app" | "push" | "whatsapp")[];
             /** Recipients */
             recipients?: string[];
+            /** Send Times */
+            send_times?: string[];
+            /**
+             * Attach Documents
+             * @default true
+             */
+            attach_documents: boolean;
+            /**
+             * Result Alerts
+             * @default true
+             */
+            result_alerts: boolean;
             /**
              * Active
              * @default true
@@ -2416,6 +2452,18 @@ export interface components {
             channels?: ("email" | "in_app" | "push" | "whatsapp")[];
             /** Recipients */
             recipients?: string[];
+            /** Send Times */
+            send_times?: string[];
+            /**
+             * Attach Documents
+             * @default true
+             */
+            attach_documents: boolean;
+            /**
+             * Result Alerts
+             * @default true
+             */
+            result_alerts: boolean;
             /**
              * Active
              * @default true
@@ -2474,6 +2522,12 @@ export interface components {
             channels?: ("email" | "in_app" | "push" | "whatsapp")[] | null;
             /** Recipients */
             recipients?: string[] | null;
+            /** Send Times */
+            send_times?: string[] | null;
+            /** Attach Documents */
+            attach_documents?: boolean | null;
+            /** Result Alerts */
+            result_alerts?: boolean | null;
             /** Active */
             active?: boolean | null;
         };
@@ -2932,6 +2986,12 @@ export interface components {
             tracking: components["schemas"]["TrackingOut"] | null;
             /** Queue Item Id */
             queue_item_id?: string | null;
+            /** Ra Number */
+            ra_number?: string | null;
+            /** Ra End At */
+            ra_end_at?: string | null;
+            /** Ra Url */
+            ra_url?: string | null;
         };
         /** TenderDocumentOut */
         TenderDocumentOut: {

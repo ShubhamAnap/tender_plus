@@ -2,7 +2,7 @@
 
 import type { PreviewOut, ProfileCreate, ProfileOut } from "@tenderpulse/api-client";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Bell, Mail, MessageCircle, Send, Smartphone, X } from "lucide-react";
+import { Bell, Mail, MessageCircle, Plus, Send, Smartphone, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
@@ -32,6 +32,9 @@ export const EMPTY_PROFILE: ProfileCreate = {
   frequency: "daily_digest",
   channels: ["email", "in_app"],
   recipients: [],
+  send_times: ["09:00", "17:00"],
+  attach_documents: true,
+  result_alerts: true,
   active: true,
 };
 
@@ -319,6 +322,38 @@ export function ProfileForm({ initial, existing }: { initial: ProfileCreate; exi
                 ))}
               </NativeSelect>
             </Field>
+            {(p.frequency === "daily_digest" || p.frequency === "weekly") && (
+              <div>
+                <Label>Send times (IST)</Label>
+                <p className="mb-2 text-xs text-muted-foreground">
+                  {p.frequency === "weekly" ? "Weekly digests go out on Monday at the first time." : "The digest goes out at each time (up to 4 a day). A tender is never sent twice."}
+                </p>
+                <div className="flex flex-wrap items-center gap-2">
+                  {(p.send_times ?? []).map((t, i) => (
+                    <span key={i} className="flex items-center gap-1">
+                      <Input
+                        type="time"
+                        step={900}
+                        aria-label={`Send time ${i + 1}`}
+                        className="w-32"
+                        value={t}
+                        onChange={(e) => set("send_times", (p.send_times ?? []).map((x, j) => (j === i ? e.target.value : x)))}
+                      />
+                      {(p.send_times ?? []).length > 1 && (
+                        <Button type="button" variant="ghost" size="icon-sm" aria-label={`Remove send time ${i + 1}`} onClick={() => set("send_times", (p.send_times ?? []).filter((_, j) => j !== i))}>
+                          <X />
+                        </Button>
+                      )}
+                    </span>
+                  ))}
+                  {(p.send_times ?? []).length < 4 && (
+                    <Button type="button" variant="secondary" size="sm" onClick={() => set("send_times", [...(p.send_times ?? []), "13:00"])}>
+                      <Plus /> Add time
+                    </Button>
+                  )}
+                </div>
+              </div>
+            )}
             <fieldset>
               <legend className="mb-2 text-sm font-medium">Channels</legend>
               <div className="grid gap-2 sm:grid-cols-2">
@@ -379,6 +414,20 @@ export function ProfileForm({ initial, existing }: { initial: ProfileCreate; exi
                 </Button>
               </div>
             </div>
+            <label className="flex items-start gap-3 text-sm">
+              <Switch checked={p.attach_documents ?? true} onCheckedChange={(v) => set("attach_documents", v)} aria-label="Include document links" className="mt-0.5" />
+              <span>
+                <span className="block font-medium">Include document links</span>
+                <span className="block text-xs text-muted-foreground">Each tender in the e-mail links its bid document and any corrigenda.</span>
+              </span>
+            </label>
+            <label className="flex items-start gap-3 text-sm">
+              <Switch checked={p.result_alerts ?? true} onCheckedChange={(v) => set("result_alerts", v)} aria-label="Result alerts" className="mt-0.5" />
+              <span>
+                <span className="block font-medium">Result alerts</span>
+                <span className="block text-xs text-muted-foreground">Tell me when the result (winner, ranks, prices) is published for a tender this alert matches.</span>
+              </span>
+            </label>
             <label className="flex items-center gap-3 text-sm">
               <Switch checked={p.active} onCheckedChange={(v) => set("active", v)} aria-label="Alert active" /> Active
             </label>

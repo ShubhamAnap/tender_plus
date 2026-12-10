@@ -11,13 +11,15 @@ from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 
 from app.core.config import IST
-from app.models import AlertLog, KeywordProfile, Notification, Tender, User
+from app.models import AlertLog, Corrigendum, KeywordProfile, Notification, Tender, TenderDocument, User
 from app.schemas.tenders import TenderFilters, TenderListItem
 from app.services.email import render, send_email
 from app.services.filters import profile_to_filters, search_tenders
 from app.services.relevance import matched_keywords
 
 MAX_DIGEST_ITEMS = 30
+DEFAULT_SEND_TIMES = ["09:00", "17:00"]
+SLOT_MINUTES = 15  # Beat runs the digest check every 15 minutes; send times are rounded down to a slot
 
 
 def preview(db: Session, profile: Any, org_id: uuid.UUID, sample_size: int = 8) -> tuple[int, int, list[TenderListItem]]:
@@ -46,6 +48,48 @@ def _match_map(profile: KeywordProfile, items: list[TenderListItem], db: Session
         return {}
     descs = dict(db.execute(select(Tender.id, Tender.description).where(Tender.id.in_([i.id for i in items]))).all())
     return {str(i.id): matched_keywords(list(profile.include_keywords or []), i.title, descs.get(i.id)) for i in items}
+
+
+def doc_links(db: Session, tender_ids: list[uuid.UUID]) -> dict[str, list[dict[str, str]]]:
+    """Per tender: the bid document(s) and every corrigendum (plan §7.12: alert e-mails link the documents)."""
+    out: dict[str, list[dict[str, str]]] = {}
+    if not tender_ids:
+        return out
+    docs = db.execute(
+        select(TenderDocument.tender_id, TenderDocument.name, TenderDocument.url, TenderDocument.kind)
+        .where(TenderDocument.tender_id.in_(tender_ids), TenderDocument.url != "")
+        .order_by(TenderDocument.created_at)
+    ).all()
+    for tid, name, url, kind in docs:
+        label = "Bid document" if kind == "bid_doc" else ("Corrigendum" if kind == "corrigendum" else name)
+        out.setdefault(str(tid), []).append({"label": label[:80], "url": url})
+    corr = db.execute(
+        select(Corrigendum.tender_id, Corrigendum.title, Corrigendum.published_at, TenderDocument.url)
+        .outerjoin(TenderDocument, TenderDocument.id == Corrigendum.document_id)
+        .where(Corrigendum.tender_id.in_(tender_ids))
+        .order_by(Corrigendum.published_at)
+    ).all()
+    for tid, title, when, url in corr:
+        if url and any(d["url"] == url for d in out.get(str(tid), [])):
+            continue
+        out.setdefault(str(tid), []).append(
+            {"label": f"Corrigendum {when.astimezone(IST):%d %b}: {title}"[:120], "url": url or f"/tenders/{tid}?tab=corrigenda"}
+        )
+    return out
+
+
+def slot_of(now: datetime) -> str:
+    n = now.astimezone(IST)
+    return f"{n.hour:02d}:{n.minute // SLOT_MINUTES * SLOT_MINUTES:02d}"
+
+
+def is_due(profile: KeywordProfile, now: datetime) -> bool:
+    """Digest profiles send at their own send times (IST); weekly ones on Monday at the first send time."""
+    times = sorted(profile.send_times or DEFAULT_SEND_TIMES)
+    slot = slot_of(now)
+    if profile.frequency == "weekly":
+        return now.astimezone(IST).weekday() == 0 and slot == times[0]
+    return slot in times
 
 
 def send_test(db: Session, profile: KeywordProfile, org_id: uuid.UUID) -> tuple[list[str], int]:
@@ -111,11 +155,12 @@ def dispatch_profile(db: Session, profile: KeywordProfile, kind: str, since_days
     now = datetime.now(IST)
     shown = fresh[:MAX_DIGEST_ITEMS]
     matches = _match_map(profile, shown, db)
+    docs = doc_links(db, [t.id for t in shown]) if getattr(profile, "attach_documents", True) else {}
     if "email" in (profile.channels or []):
         to = recipients_for(profile)
         if kind == "instant":
             subject = f"New tender: {shown[0].title[:80]}" if len(shown) == 1 else f"{len(fresh)} new tenders for “{profile.name}”"
-            html = render("instant_alert.html", subject=subject, heading=profile.name, demo=profile.is_demo, profile_name=profile.name, tenders=shown, matches=matches)
+            html = render("instant_alert.html", subject=subject, heading=profile.name, demo=profile.is_demo, profile_name=profile.name, tenders=shown, matches=matches, docs=docs)
         else:
             subject = f"TenderPulse digest: {len(fresh)} new tenders for “{profile.name}”"
             html = render(
@@ -124,7 +169,7 @@ def dispatch_profile(db: Session, profile: KeywordProfile, kind: str, since_days
                 heading="Daily digest" if kind == "daily_digest" else "Weekly digest",
                 demo=profile.is_demo,
                 intro="New tenders since the last digest, sorted by deadline.",
-                groups=[{"name": profile.name, "total": len(fresh), "tenders": shown, "matches": matches}],
+                groups=[{"name": profile.name, "total": len(fresh), "tenders": shown, "matches": matches, "docs": docs}],
             )
         status, error = "sent", None
         try:
@@ -184,11 +229,27 @@ def _whatsapp_nonblocking(db: Session, profile: KeywordProfile, fresh: list[Tend
         savepoint.rollback()
 
 
+SINCE_DAYS = {"instant": 1, "hourly": 1, "daily_digest": 2, "weekly": 8}
+
+
 def dispatch_all(db: Session, frequency: str) -> dict[str, int]:
-    since = {"instant": 1, "hourly": 1, "daily_digest": 1, "weekly": 7}.get(frequency, 1)
+    """Send every active profile of this frequency now (manual trigger / instant + hourly Beat jobs)."""
     out: dict[str, int] = {}
     for p in db.scalars(select(KeywordProfile).where(KeywordProfile.active.is_(True), KeywordProfile.frequency == frequency)):
-        out[p.name] = dispatch_profile(db, p, frequency, since_days=since)
+        out[p.name] = dispatch_profile(db, p, frequency, since_days=SINCE_DAYS.get(frequency, 1))
+    db.commit()
+    return out
+
+
+def dispatch_due(db: Session, now: datetime | None = None) -> dict[str, int]:
+    """Beat job every 15 minutes: send daily/weekly digests whose send time falls in this slot.
+    A tender already sent to a profile is never sent again, so overlapping windows are harmless."""
+    now = now or datetime.now(IST)
+    out: dict[str, int] = {}
+    q = select(KeywordProfile).where(KeywordProfile.active.is_(True), KeywordProfile.frequency.in_(["daily_digest", "weekly"]))
+    for p in db.scalars(q).unique():
+        if is_due(p, now):
+            out[p.name] = dispatch_profile(db, p, p.frequency, since_days=SINCE_DAYS[p.frequency])
     db.commit()
     return out
 

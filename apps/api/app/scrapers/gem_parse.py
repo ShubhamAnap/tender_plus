@@ -282,7 +282,7 @@ def _tech_status(cell: str) -> str:
 def parse_result_html(html: str) -> GemResult:
     soup = BeautifulSoup(html, "lxml")
     out = GemResult()
-    head = soup.find(string=re.compile(r"BID DETAILS\s*-\s*GEM/"))
+    head = soup.find(string=re.compile(r"(?:BID|RA) DETAILS\s*-\s*GEM/"))
     if head:
         m = re.search(r"(GEM/\d{4}/[A-Z]/\d+)", head)
         out.bid_number = m.group(1) if m else None
@@ -333,4 +333,4 @@ def parse_result_html(html: str) -> GemResult:
 
 
 def has_bid_details(html: str) -> bool:
-    return "BID DETAILS" in html
+    return "BID DETAILS" in html or "RA DETAILS" in html

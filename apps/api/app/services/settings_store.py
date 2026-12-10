@@ -36,7 +36,12 @@ DEFAULTS: dict[str, dict[str, Any]] = {
         "smtp_password": "",
         "mail_from": "",
         "anthropic_api_key": "",
+        "openai_api_key": "",  # AI extraction provider chosen for go-live (Phase 2)
         "apify_token": "",
+        "apify_gem_actor": "",  # e.g. "username/gem-bids-scraper"
+        "apify_gem_mode": "off",  # off | fallback (when our own GeM fetch fails) | only
+        "apify_max_items": 200,  # per run; also caps the spend
+        "apify_gem_input": "",  # optional JSON input template ({{terms}}, {{max_items}})
         "whatsapp_provider": "",  # optional, non-blocking channel (plan §7.11)
         "whatsapp_api_key": "",
         "whatsapp_sender": "",
@@ -50,7 +55,7 @@ DEFAULTS: dict[str, dict[str, Any]] = {
     },
 }
 
-SECRET_FIELDS = {"integrations": {"smtp_password", "anthropic_api_key", "apify_token", "whatsapp_api_key", "google_client_secret", "google_refresh_token"}}
+SECRET_FIELDS = {"integrations": {"smtp_password", "anthropic_api_key", "openai_api_key", "apify_token", "whatsapp_api_key", "google_client_secret", "google_refresh_token"}}
 
 
 def _row(db: Session, org_id: uuid.UUID, key: str) -> AppSetting | None:

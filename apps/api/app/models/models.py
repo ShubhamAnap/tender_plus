@@ -165,6 +165,11 @@ class Tender(CommonMixin, Base):
     fetched_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     last_verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     result_checked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))  # last look at the portal's result page
+    # GeM reverse auction that followed this bid (its final prices replace the bid result)
+    ra_number: Mapped[str | None] = mapped_column(String(60))
+    ra_portal_id: Mapped[str | None] = mapped_column(String(40))
+    ra_end_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    ra_result_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     portal: Mapped[SourcePortal] = relationship(lazy="joined")
     buyer: Mapped[Organisation | None] = relationship(lazy="joined")
@@ -283,6 +288,7 @@ class Bidder(CommonMixin, Base):
     gstin: Mapped[str | None] = mapped_column(String(20))
     state: Mapped[str | None] = mapped_column(String(80))
     is_us: Mapped[bool] = mapped_column(Boolean, default=False)
+    watched: Mapped[bool] = mapped_column(Boolean, default=False)  # result alerts when this competitor bids
     notes: Mapped[str | None] = mapped_column(Text)
 
 
@@ -327,6 +333,9 @@ class KeywordProfile(CommonMixin, Base):
     frequency: Mapped[str] = mapped_column(String(20), default="daily_digest")
     channels: Mapped[list[str]] = mapped_column(ARRAY(String(20)), default=lambda: ["email", "in_app"])
     recipients: Mapped[list[str]] = mapped_column(ARRAY(String(320)), default=list)
+    send_times: Mapped[list[str]] = mapped_column(ARRAY(String(5)), default=lambda: ["09:00", "17:00"])  # IST, digests
+    attach_documents: Mapped[bool] = mapped_column(Boolean, default=True)  # links to bid document + corrigenda
+    result_alerts: Mapped[bool] = mapped_column(Boolean, default=True)
     active: Mapped[bool] = mapped_column(Boolean, default=True)
 
     user: Mapped[User] = relationship(lazy="joined")

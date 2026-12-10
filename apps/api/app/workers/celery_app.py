@@ -18,9 +18,9 @@ celery_app.conf.update(
     beat_schedule={
         "instant-alerts": {"task": "alerts.dispatch", "schedule": crontab(minute="*/10"), "args": ("instant",)},
         "hourly-alerts": {"task": "alerts.dispatch", "schedule": crontab(minute=5), "args": ("hourly",)},
-        # Default alert send times 09:00 and 17:00 IST (plan §7.12); already-sent tenders are never repeated.
-        "daily-digest": {"task": "alerts.dispatch", "schedule": crontab(hour="9,17", minute=0), "args": ("daily_digest",)},
-        "weekly-digest": {"task": "alerts.dispatch", "schedule": crontab(hour=8, minute=0, day_of_week="mon"), "args": ("weekly",)},
+        # Daily/weekly digests go out at each alert's own send times (default 09:00 and 17:00 IST, plan §7.12);
+        # this checks every 15 minutes. Already-sent tenders are never repeated.
+        "digest-slots": {"task": "alerts.dispatch_due", "schedule": crontab(minute="*/15")},
         "deadline-reminders": {"task": "tracking.deadline_reminders", "schedule": crontab(hour=8, minute=15)},
         # Portal crawls (scrapers/portals.yaml: GeM every 2 hours). Results and bid documents ride along.
         "crawl-gem": {"task": "crawl.scheduled", "schedule": crontab(minute=10, hour="*/2"), "args": ("gem",)},

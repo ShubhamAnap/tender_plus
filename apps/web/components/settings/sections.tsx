@@ -7,7 +7,7 @@ import { useTheme } from "next-themes";
 import { useEffect, useId, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { Field, Input, Label, NativeSelect } from "@/components/ui/input";
+import { Field, Input, Label, NativeSelect, Textarea } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogFooter } from "@/components/ui/overlays";
 import { Avatar, Badge, Card, CardContent, CardDescription, CardHeader, CardTitle, Checkbox, Segmented, Skeleton, Switch } from "@/components/ui/primitives";
 import { ErrorState, Forbidden, TableSkeleton } from "@/components/ui/states";
@@ -678,7 +678,7 @@ export function TeamSection() {
 /* ---------------- Integrations ---------------- */
 
 type Integrations = Record<string, string | number | boolean | null>;
-const SECRET = new Set(["smtp_password", "anthropic_api_key", "apify_token", "whatsapp_api_key", "google_client_secret"]);
+const SECRET = new Set(["smtp_password", "anthropic_api_key", "openai_api_key", "apify_token", "whatsapp_api_key", "google_client_secret"]);
 const READ_ONLY = new Set(["mail_via", "mail_from_effective", "google_connected", "google_redirect_uri", "google_email", "google_refresh_token"]);
 
 const MAIL_VIA: Record<string, { label: string; tone: "success" | "info" | "warning" }> = {
@@ -918,9 +918,39 @@ export function IntegrationsSection() {
       </Section>
       <Section title="AI & data providers" description="Paid services are only used after you add a key here.">
         <div className="grid gap-4 sm:grid-cols-2">
-          {field("anthropic_api_key", "Claude API key", { hint: "Enables AI eligibility extraction (Phase 2). Stored encrypted." })}
-          {field("apify_token", "Apify token", { hint: "Optional paid feed fallback (Phase 1+). Stored encrypted." })}
+          {field("openai_api_key", "OpenAI API key", { hint: "Enables AI eligibility extraction (Phase 2). Stored encrypted." })}
         </div>
+      </Section>
+      <Section
+        title="Apify fallback for GeM (optional, paid)"
+        description="Used only when you switch it on. Fallback runs the Apify actor when our own GeM fetch fails; “Apify only” replaces it. Max items caps each run and so the spend."
+      >
+        <div className="grid gap-4 sm:grid-cols-2">
+          {field("apify_token", "Apify token", { hint: "From console.apify.com → Settings → Integrations. Stored encrypted." })}
+          {field("apify_gem_actor", "Actor", { placeholder: "username/actor-name" })}
+          <Field label="Mode" htmlFor="int-apify-mode">
+            <NativeSelect id="int-apify-mode" value={String(v.apify_gem_mode ?? "off")} onChange={(e) => setV({ ...v, apify_gem_mode: e.target.value })}>
+              <option value="off">Off</option>
+              <option value="fallback">Fallback when our GeM fetch fails</option>
+              <option value="only">Apify only</option>
+            </NativeSelect>
+          </Field>
+          {field("apify_max_items", "Max items per run", { type: "number", placeholder: "200" })}
+        </div>
+        <Field
+          label="Actor input (JSON, optional)"
+          htmlFor="int-apify-input"
+          hint="Leave empty to send {keywords, searchTerms, maxItems}. Use {{terms}} for your keyword list and {{max_items}} for the limit."
+        >
+          <Textarea
+            id="int-apify-input"
+            rows={3}
+            className="font-mono text-xs"
+            placeholder='{"searchKeywords": {{terms}}, "maxItems": {{max_items}}}'
+            value={String(v.apify_gem_input ?? "")}
+            onChange={(e) => setV({ ...v, apify_gem_input: e.target.value })}
+          />
+        </Field>
       </Section>
       <Section title="WhatsApp (optional)" description="Non-blocking: WhatsApp messages are queued separately. If this provider is slow, down or not configured, e-mail and in-app alerts are never delayed — failures are just logged as “skipped”.">
         <div className="grid gap-4 sm:grid-cols-3">
