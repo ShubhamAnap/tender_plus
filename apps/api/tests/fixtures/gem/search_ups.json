@@ -1,0 +1,949 @@
+{
+ "status": 1,
+ "code": 200,
+ "message": "Bid result",
+ "response": {
+  "response": {
+   "numFound": 734,
+   "start": 0,
+   "numFoundExact": true,
+   "docs": [
+    {
+     "id": "10283853",
+     "b_id": [
+      10283853
+     ],
+     "b_bid_number": [
+      "GEM/2026/R/786053"
+     ],
+     "b_category_name": [
+      "Repair and Overhauling Service - Uninterruptible Power Supply (Ups) (DFM); Job work order for repai"
+     ],
+     "b_total_quantity": [
+      6
+     ],
+     "b_status": [
+      1
+     ],
+     "b_bid_type": [
+      2
+     ],
+     "b_is_bunch": [
+      1
+     ],
+     "b_type": [
+      1
+     ],
+     "b_bid_to_ra": [
+      1
+     ],
+     "b_buyer_status": [
+      0
+     ],
+     "b_eval_type": [
+      0
+     ],
+     "final_start_date_sort": [
+      "2026-12-11T11:00:00Z"
+     ],
+     "final_end_date_sort": [
+      "2026-12-12T11:00:00Z"
+     ],
+     "bd_category_name": [
+      "Repair and Overhauling Service - Uninterruptible Power Supply (Ups) (DFM); Job work order for repair of burnt SMPS at signal centre Madhopur under GE Basoli; Yes; Buyer Premises"
+     ],
+     "b_is_custom_item": [
+      0
+     ],
+     "b_bid_number_parent": [
+      "GEM/2026/B/8172441"
+     ],
+     "b_id_parent": [
+      10048281
+     ],
+     "is_high_value": [
+      false
+     ],
+     "b_ra_to_bid": [
+      1
+     ],
+     "ra_b_status": [
+      1
+     ],
+     "b_is_inactive": [
+      0
+     ],
+     "ra_b_buyer_status": [
+      2
+     ],
+     "b_cat_id": [
+      "services_home_gene"
+     ],
+     "ba_is_single_packet": [
+      0
+     ],
+     "ba_is_global_tendering": [
+      0
+     ],
+     "ba_is_limited_tendering": [
+      0
+     ],
+     "is_rc_bid": [
+      0
+     ],
+     "ba_official_details_minName": [
+      "Ministry of Defence"
+     ],
+     "ba_official_details_deptName": [
+      "Department of Military Affairs"
+     ],
+     "bid_schedule": [],
+     "parent_bid_schedule": []
+    },
+    {
+     "id": "10283377",
+     "b_id": [
+      10283377
+     ],
+     "b_bid_number": [
+      "GEM/2026/R/785990"
+     ],
+     "b_category_name": [
+      "High End Desktop Computer,High End Desktop Computer,Professional Large Format Display (V2),Online u"
+     ],
+     "b_total_quantity": [
+      47
+     ],
+     "b_status": [
+      1
+     ],
+     "b_bid_type": [
+      2
+     ],
+     "b_is_bunch": [
+      17
+     ],
+     "b_type": [
+      0
+     ],
+     "b_bid_to_ra": [
+      1
+     ],
+     "b_buyer_status": [
+      0
+     ],
+     "b_eval_type": [
+      0
+     ],
+     "final_start_date_sort": [
+      "2026-12-11T10:00:00Z"
+     ],
+     "final_end_date_sort": [
+      "2026-12-12T10:00:00Z"
+     ],
+     "bd_category_name": [
+      "High End Desktop Computer,High End Desktop Computer,Professional Large Format Display (V2),Online ups 10 kva with battery,Desktop Visulizer,Intractive panel with ops,Intractive Podium,Audio Sound system,HDMI splitter 4K 4 port,Hdmi Ofc Cable 20 meter,Hdmi Ofc Cable 30 meter,Hdmi Switch 5 in 1 out,Aux Cable 20 Meter,Norwii Presenter,Singage Digita Display 55 inch,Cordless collar mike,External CD/DVD writer"
+     ],
+     "b_is_custom_item": [
+      1
+     ],
+     "b_bid_number_parent": [
+      "GEM/2026/B/8085667"
+     ],
+     "b_id_parent": [
+      9949023
+     ],
+     "is_high_value": [
+      false
+     ],
+     "b_ra_to_bid": [
+      1
+     ],
+     "ra_b_status": [
+      1
+     ],
+     "b_is_inactive": [
+      0
+     ],
+     "ra_b_buyer_status": [
+      2
+     ],
+     "b_cat_id": [
+      "home_info_comp_comp_mida,home_prin_audi_vi82644605_prof,home_univ_univ_univ_univ"
+     ],
+     "ba_is_single_packet": [
+      0
+     ],
+     "ba_is_global_tendering": [
+      0
+     ],
+     "ba_is_limited_tendering": [
+      0
+     ],
+     "is_rc_bid": [
+      0
+     ],
+     "ba_official_details_minName": [
+      "Ministry of Defence"
+     ],
+     "ba_official_details_deptName": [
+      "Department of Military Affairs"
+     ],
+     "bid_schedule": [],
+     "parent_bid_schedule": []
+    },
+    {
+     "id": "10283368",
+     "b_id": [
+      10283368
+     ],
+     "b_bid_number": [
+      "GEM/2026/R/785988"
+     ],
+     "b_category_name": [
+      "AI Network Video Recorder,PTZ Camera 4 MP,24 Port PoE Switch,UTP Cable,Mounting Rack for NVR and Po"
+     ],
+     "b_total_quantity": [
+      1319
+     ],
+     "b_status": [
+      1
+     ],
+     "b_bid_type": [
+      2
+     ],
+     "b_is_bunch": [
+      12
+     ],
+     "b_type": [
+      0
+     ],
+     "b_bid_to_ra": [
+      1
+     ],
+     "b_buyer_status": [
+      0
+     ],
+     "b_eval_type": [
+      0
+     ],
+     "final_start_date_sort": [
+      "2026-12-11T10:00:00Z"
+     ],
+     "final_end_date_sort": [
+      "2026-12-12T10:00:00Z"
+     ],
+     "bd_category_name": [
+      "AI Network Video Recorder,PTZ Camera 4 MP,24 Port PoE Switch,UTP Cable,Mounting Rack for NVR and Power Supply,Cassing Capping and Conduit Pipes,8 TB Survelliance Internal HDD,RJ 45 Connectors,All Plug and L Band Flexible Pipe and Saddle,UPS 1 KVA with 30 Min Backup,Cable Laying Charges,Camera Installation"
+     ],
+     "b_is_custom_item": [
+      0
+     ],
+     "b_bid_number_parent": [
+      "GEM/2026/B/8227393"
+     ],
+     "b_id_parent": [
+      10112215
+     ],
+     "is_high_value": [
+      false
+     ],
+     "b_ra_to_bid": [
+      1
+     ],
+     "ra_b_status": [
+      1
+     ],
+     "b_is_inactive": [
+      0
+     ],
+     "ra_b_buyer_status": [
+      2
+     ],
+     "b_cat_id": [
+      "home_boq_boql_boql_boq"
+     ],
+     "ba_is_single_packet": [
+      0
+     ],
+     "ba_is_global_tendering": [
+      0
+     ],
+     "ba_is_limited_tendering": [
+      0
+     ],
+     "is_rc_bid": [
+      0
+     ],
+     "ba_official_details_minName": [
+      "Ministry of Defence"
+     ],
+     "ba_official_details_deptName": [
+      "Department of Military Affairs"
+     ],
+     "bd_details_is_boq": [
+      true
+     ],
+     "bd_details_new_boq": [
+      true
+     ],
+     "bid_schedule": [],
+     "parent_bid_schedule": []
+    },
+    {
+     "id": "10283291",
+     "b_id": [
+      10283291
+     ],
+     "b_bid_number": [
+      "GEM/2026/R/785964"
+     ],
+     "b_category_name": [
+      "Line Interactive UPS with AVR (V2),Online UPS (?10 KVA) With Battery Conforming To IS 16242 (Part"
+     ],
+     "b_total_quantity": [
+      179
+     ],
+     "b_status": [
+      1
+     ],
+     "b_bid_type": [
+      2
+     ],
+     "b_is_bunch": [
+      4
+     ],
+     "b_type": [
+      0
+     ],
+     "b_bid_to_ra": [
+      1
+     ],
+     "b_buyer_status": [
+      0
+     ],
+     "b_eval_type": [
+      0
+     ],
+     "final_start_date_sort": [
+      "2026-12-11T10:00:00Z"
+     ],
+     "final_end_date_sort": [
+      "2026-12-12T10:00:00Z"
+     ],
+     "bd_category_name": [
+      "Line Interactive UPS with AVR (V2),Online UPS (?10 KVA) With Battery Conforming To IS 16242 (Part 1),Online UPS (>10 KVA) With Battery,Online UPS (?10 KVA) With Battery Conforming To IS 16242 (Part 1)"
+     ],
+     "b_is_custom_item": [
+      0
+     ],
+     "b_bid_number_parent": [
+      "GEM/2026/B/7845989"
+     ],
+     "b_id_parent": [
+      9674350
+     ],
+     "is_high_value": [
+      false
+     ],
+     "b_ra_to_bid": [
+      1
+     ],
+     "ra_b_status": [
+      1
+     ],
+     "b_is_inactive": [
+      0
+     ],
+     "ra_b_buyer_status": [
+      2
+     ],
+     "b_cat_id": [
+      "home_elec_elec_powe_li30614140,home_el34134111_elec_powe_onli,home_el34134111_elec_powe_on13435366"
+     ],
+     "ba_is_single_packet": [
+      0
+     ],
+     "ba_is_global_tendering": [
+      0
+     ],
+     "ba_is_limited_tendering": [
+      0
+     ],
+     "is_rc_bid": [
+      0
+     ],
+     "ba_official_details_minName": [
+      "Ministry of Defence"
+     ],
+     "ba_official_details_deptName": [
+      "Department of Military Affairs"
+     ],
+     "bid_schedule": [],
+     "parent_bid_schedule": []
+    },
+    {
+     "id": "10283190",
+     "b_id": [
+      10283190
+     ],
+     "b_bid_number": [
+      "GEM/2026/R/785935"
+     ],
+     "b_category_name": [
+      "ELECTROMECHANICAL AUTOMATIC SPIKE BARRIER,AUTOMATIC BOOM BARRIER WITH RFID,RFID TAGS,PC WITH COMPLE"
+     ],
+     "b_total_quantity": [
+      707
+     ],
+     "b_status": [
+      1
+     ],
+     "b_bid_type": [
+      2
+     ],
+     "b_is_bunch": [
+      7
+     ],
+     "b_type": [
+      0
+     ],
+     "b_bid_to_ra": [
+      1
+     ],
+     "b_buyer_status": [
+      0
+     ],
+     "b_eval_type": [
+      0
+     ],
+     "final_start_date_sort": [
+      "2026-12-11T10:00:00Z"
+     ],
+     "final_end_date_sort": [
+      "2026-12-12T10:00:00Z"
+     ],
+     "bd_category_name": [
+      "ELECTROMECHANICAL AUTOMATIC SPIKE BARRIER,AUTOMATIC BOOM BARRIER WITH RFID,RFID TAGS,PC WITH COMPLETE ACCESSORIES AND RFID SOFTWARE INSTALLATION,ONLINE UPS,75 INCH INTERACTIVE PANEL DISPLAY,INSTALLATION INTEGRATION CONFIGURATION TESTING AND COMMISSIONING OF COMPLETE SYSTEM"
+     ],
+     "b_is_custom_item": [
+      0
+     ],
+     "b_bid_number_parent": [
+      "GEM/2026/B/8224431"
+     ],
+     "b_id_parent": [
+      10108671
+     ],
+     "is_high_value": [
+      false
+     ],
+     "b_ra_to_bid": [
+      1
+     ],
+     "ra_b_status": [
+      1
+     ],
+     "b_is_inactive": [
+      0
+     ],
+     "ra_b_buyer_status": [
+      2
+     ],
+     "b_cat_id": [
+      "home_boq_boql_boql_boq"
+     ],
+     "ba_is_single_packet": [
+      0
+     ],
+     "ba_is_global_tendering": [
+      0
+     ],
+     "ba_is_limited_tendering": [
+      0
+     ],
+     "is_rc_bid": [
+      0
+     ],
+     "ba_official_details_minName": [
+      "Ministry of Defence"
+     ],
+     "ba_official_details_deptName": [
+      "Department of Military Affairs"
+     ],
+     "bd_details_is_boq": [
+      true
+     ],
+     "bd_details_new_boq": [
+      true
+     ],
+     "bid_schedule": [],
+     "parent_bid_schedule": []
+    },
+    {
+     "id": "10282846",
+     "b_id": [
+      10282846
+     ],
+     "b_bid_number": [
+      "GEM/2026/R/785881"
+     ],
+     "b_category_name": [
+      "Desktop PC Intel Core i7, 14th Generation,Information Kiosk, Intel Core i5 / equivalent processor,P"
+     ],
+     "b_total_quantity": [
+      14
+     ],
+     "b_status": [
+      1
+     ],
+     "b_bid_type": [
+      2
+     ],
+     "b_is_bunch": [
+      7
+     ],
+     "b_type": [
+      0
+     ],
+     "b_bid_to_ra": [
+      1
+     ],
+     "b_buyer_status": [
+      0
+     ],
+     "b_eval_type": [
+      0
+     ],
+     "final_start_date_sort": [
+      "2026-12-10T21:00:00Z"
+     ],
+     "final_end_date_sort": [
+      "2026-12-11T21:00:00Z"
+     ],
+     "bd_category_name": [
+      "Desktop PC Intel Core i7, 14th Generation,Information Kiosk, Intel Core i5 / equivalent processor,Projection System,Duplex Document Scanner,Printer Monochrome Multifunction/LED Printer,Interactive Panel Board 75 inch, Resolution 3840× 2160 (4K UHD),Online UPS– 5 KVA"
+     ],
+     "b_is_custom_item": [
+      1
+     ],
+     "b_bid_number_parent": [
+      "GEM/2026/B/8124436"
+     ],
+     "b_id_parent": [
+      9993777
+     ],
+     "is_high_value": [
+      false
+     ],
+     "b_ra_to_bid": [
+      1
+     ],
+     "ra_b_status": [
+      1
+     ],
+     "b_is_inactive": [
+      0
+     ],
+     "ra_b_buyer_status": [
+      2
+     ],
+     "b_cat_id": [
+      "home_univ_univ_univ_univ"
+     ],
+     "ba_is_single_packet": [
+      0
+     ],
+     "ba_is_global_tendering": [
+      0
+     ],
+     "ba_is_limited_tendering": [
+      0
+     ],
+     "is_rc_bid": [
+      0
+     ],
+     "ba_official_details_minName": [
+      "Ministry of Defence"
+     ],
+     "ba_official_details_deptName": [
+      "Department of Military Affairs"
+     ],
+     "bid_schedule": [],
+     "parent_bid_schedule": []
+    },
+    {
+     "id": "10282627",
+     "b_id": [
+      10282627
+     ],
+     "b_bid_number": [
+      "GEM/2026/R/785857"
+     ],
+     "b_category_name": [
+      "Line Interactive UPS with AVR (V2)"
+     ],
+     "b_total_quantity": [
+      222
+     ],
+     "b_status": [
+      1
+     ],
+     "b_bid_type": [
+      2
+     ],
+     "b_is_bunch": [
+      1
+     ],
+     "b_type": [
+      0
+     ],
+     "b_bid_to_ra": [
+      1
+     ],
+     "b_buyer_status": [
+      0
+     ],
+     "b_eval_type": [
+      0
+     ],
+     "final_start_date_sort": [
+      "2026-12-10T20:00:00Z"
+     ],
+     "final_end_date_sort": [
+      "2026-12-12T11:00:00Z"
+     ],
+     "bd_category_name": [
+      "Line Interactive UPS with AVR (V2)"
+     ],
+     "b_is_custom_item": [
+      0
+     ],
+     "b_bid_number_parent": [
+      "GEM/2026/B/8132284"
+     ],
+     "b_id_parent": [
+      10002565
+     ],
+     "is_high_value": [
+      false
+     ],
+     "b_ra_to_bid": [
+      1
+     ],
+     "ra_b_status": [
+      1
+     ],
+     "b_is_inactive": [
+      0
+     ],
+     "ra_b_buyer_status": [
+      2
+     ],
+     "b_cat_id": [
+      "home_elec_elec_powe_li30614140"
+     ],
+     "ba_is_single_packet": [
+      0
+     ],
+     "ba_is_global_tendering": [
+      0
+     ],
+     "ba_is_limited_tendering": [
+      0
+     ],
+     "is_rc_bid": [
+      0
+     ],
+     "ba_official_details_deptName": [
+      "Home Department Madhya Pradesh"
+     ],
+     "bid_schedule": [],
+     "parent_bid_schedule": []
+    },
+    {
+     "id": "10281349",
+     "b_id": [
+      10281349
+     ],
+     "b_bid_number": [
+      "GEM/2026/R/785686"
+     ],
+     "b_category_name": [
+      "Annual Maintenance Service - Desktops,  Laptops and Peripherals - Desktop PC; MULITBRAND,Annual Mai"
+     ],
+     "b_total_quantity": [
+      1381
+     ],
+     "b_status": [
+      1
+     ],
+     "b_bid_type": [
+      2
+     ],
+     "b_is_bunch": [
+      12
+     ],
+     "b_type": [
+      1
+     ],
+     "b_bid_to_ra": [
+      1
+     ],
+     "b_buyer_status": [
+      0
+     ],
+     "b_eval_type": [
+      0
+     ],
+     "final_start_date_sort": [
+      "2026-12-10T17:00:00Z"
+     ],
+     "final_end_date_sort": [
+      "2026-12-11T17:00:00Z"
+     ],
+     "bd_category_name": [
+      "Annual Maintenance Service - Desktops,  Laptops and Peripherals - Desktop PC; MULITBRAND,Annual Maintenance Service - Desktops,  Laptops and Peripherals - Printer ( Monochrome , Laser  , Separate Drum and Tonner ); MULITBRAND,Annual Maintenance Service - Desktops,  Laptops and Peripherals - Scanner; MULTIBRAND,Annual Maintenance Service - Desktops,  Laptops and Peripherals - UPS( Offline 1 KVA); MULTIBRAND,Annual Maintenance Service - Desktops,  Laptops and Peripherals - UPS (Online 5 KVA); MULTIBRAND,Annual Maintenance Service - Desktops,  Laptops and Peripherals - UPS (Online 10 KVA); MULTIBRAND,Annual Maintenance Service - Desktops,  Laptops and Peripherals - UPS (Online 15 KVA); MULTIBRAND,Annual Maintenance Service - Desktops,  Laptops and Peripherals - UPS (Online 20 KVA); MULTIBRAND,Annual Maintenance Service - Desktops,  Laptops and Peripherals - UPS (Online 30 KVA); MULTIBRAND,ANNUAL MAINTENANCE SERVICE -DATA CENTER ASSETS - SERVER; SERVER; Neither OEM nor ASP,Annual Maintenance Contract for Networki"
+     ],
+     "b_is_custom_item": [
+      0
+     ],
+     "b_bid_number_parent": [
+      "GEM/2026/B/8070089"
+     ],
+     "b_id_parent": [
+      9931346
+     ],
+     "is_high_value": [
+      false
+     ],
+     "b_ra_to_bid": [
+      1
+     ],
+     "ra_b_status": [
+      1
+     ],
+     "b_is_inactive": [
+      0
+     ],
+     "ra_b_buyer_status": [
+      2
+     ],
+     "b_cat_id": [
+      "services_home_an53158604_an00015311,services_home_an53158604_am30207841,services_home_an53158604_an61101325"
+     ],
+     "ba_is_single_packet": [
+      0
+     ],
+     "ba_is_global_tendering": [
+      0
+     ],
+     "ba_is_limited_tendering": [
+      0
+     ],
+     "is_rc_bid": [
+      0
+     ],
+     "ba_official_details_minName": [
+      "Ministry of Defence"
+     ],
+     "ba_official_details_deptName": [
+      "Department of Defence"
+     ],
+     "bid_schedule": [],
+     "parent_bid_schedule": []
+    },
+    {
+     "id": "10280496",
+     "b_id": [
+      10280496
+     ],
+     "b_bid_number": [
+      "GEM/2026/R/785612"
+     ],
+     "b_category_name": [
+      "VERTICAL AUTOCLAVE,BLOOD PRESSURE APPARATUS STANDING,BLOOD PRESSURE APPARATUS ORDINARY,BLOOD PRESSU"
+     ],
+     "b_total_quantity": [
+      236
+     ],
+     "b_status": [
+      1
+     ],
+     "b_bid_type": [
+      2
+     ],
+     "b_is_bunch": [
+      45
+     ],
+     "b_type": [
+      0
+     ],
+     "b_bid_to_ra": [
+      1
+     ],
+     "b_buyer_status": [
+      0
+     ],
+     "b_eval_type": [
+      0
+     ],
+     "final_start_date_sort": [
+      "2026-12-10T16:00:00Z"
+     ],
+     "final_end_date_sort": [
+      "2026-12-12T16:00:00Z"
+     ],
+     "bd_category_name": [
+      "VERTICAL AUTOCLAVE,BLOOD PRESSURE APPARATUS STANDING,BLOOD PRESSURE APPARATUS ORDINARY,BLOOD PRESSURE APPARATUS DIGITAL,BENCH TOP CENTRIFUGE,BINOCULAR MICROSCOPE,BLOOD COLLECTION MONITER HAEMOMIXER,CHEMICAL BALANCE,CLINICAL THERMOMETER,COMPUTER WITH PRINTER AND SOFTWARE WITH UPS FOR BACKUP,DIELECTRIC TUBE SEALER,DONOR CHAIR DONOR COUCH,SEMI AUTOMATIC HEMOCUE HB ANALYZER,HAND LENS FOR OBSERVING TEST,HEAVY DUTY BUCKETS AND TUBS FOR WASHING TUBES,HOT AIR OVEN,INCUBATOR,INSULATED BLOOD BAG CONTAINER,AUTOMATIC MICROPIPETTE ASSORTED 100 1000 Micro Lit,MULTICHANNEL MICROPIPETTE ASSORTED 10 100 Micro Lit,AUTOMATIC MICROPIPETTE ASSORTED 10 100 Micro Lit,MICROPIPETTE 0 50 Micro Lit,MULTICHANNEL MICROPIPETTE ASSORTED 200-1000 Micro Lit,NEEDLE DESTROYER,OXYGEN CYLINDER WITH FLOW METER AND TROLLEY,PH METER,PORTABLE TUBE SEALER,RH VIEWING BOX,SINGLE PAN 1.0 KG BALANCE FOR WEIGHING BLOOD BAGS,STETHOSCOPE,TEST TUBE RACKS,TRAY FOR MICROPIPETTE TIPS,FOCRCEPS, SCISSORS,TUBE STRIPPER CUTTER,TUBE STRIPPER CUTTER,WASH BOTTLE,WATCH"
+     ],
+     "b_is_custom_item": [
+      0
+     ],
+     "b_bid_number_parent": [
+      "GEM/2026/B/8127079"
+     ],
+     "b_id_parent": [
+      9996722
+     ],
+     "is_high_value": [
+      false
+     ],
+     "b_ra_to_bid": [
+      1
+     ],
+     "ra_b_status": [
+      1
+     ],
+     "b_is_inactive": [
+      0
+     ],
+     "ra_b_buyer_status": [
+      2
+     ],
+     "b_cat_id": [
+      "home_boq_boql_boql_boq"
+     ],
+     "ba_is_single_packet": [
+      0
+     ],
+     "ba_is_global_tendering": [
+      0
+     ],
+     "ba_is_limited_tendering": [
+      0
+     ],
+     "is_rc_bid": [
+      0
+     ],
+     "ba_official_details_minName": [
+      "Ministry of Labour and Employment"
+     ],
+     "ba_official_details_deptName": [
+      "NA"
+     ],
+     "bd_details_is_boq": [
+      true
+     ],
+     "bd_details_new_boq": [
+      true
+     ],
+     "bid_schedule": [],
+     "parent_bid_schedule": []
+    },
+    {
+     "id": "10280032",
+     "b_id": [
+      10280032
+     ],
+     "b_bid_number": [
+      "GEM/2026/R/785563"
+     ],
+     "b_category_name": [
+      "A3 Size Multifunction Printer (MFP),Entry and Mid Level Desktop Computer,A4 and Legal Size Multifun"
+     ],
+     "b_total_quantity": [
+      33
+     ],
+     "b_status": [
+      1
+     ],
+     "b_bid_type": [
+      2
+     ],
+     "b_is_bunch": [
+      6
+     ],
+     "b_type": [
+      0
+     ],
+     "b_bid_to_ra": [
+      1
+     ],
+     "b_buyer_status": [
+      0
+     ],
+     "b_eval_type": [
+      0
+     ],
+     "final_start_date_sort": [
+      "2026-12-10T15:00:00Z"
+     ],
+     "final_end_date_sort": [
+      "2026-12-11T15:00:00Z"
+     ],
+     "bd_category_name": [
+      "A3 Size Multifunction Printer (MFP),Entry and Mid Level Desktop Computer,A4 and Legal Size Multifunction Printer (MFP),Online UPS (?10 KVA) With Battery Conforming To IS 16242 (Part 1),Line Interactive UPS with AVR (V2),Servers (V2)"
+     ],
+     "b_is_custom_item": [
+      0
+     ],
+     "b_bid_number_parent": [
+      "GEM/2026/B/8341432"
+     ],
+     "b_id_parent": [
+      10244070
+     ],
+     "is_high_value": [
+      false
+     ],
+     "b_ra_to_bid": [
+      1
+     ],
+     "ra_b_status": [
+      1
+     ],
+     "b_is_inactive": [
+      0
+     ],
+     "ra_b_buyer_status": [
+      2
+     ],
+     "b_cat_id": [
+      "home_offi_offi_dupl_a3si,home_info_comp_comp_entr,home_offi_offi_dupl_a4an,home_el34134111_elec_powe_onli,home_elec_elec_powe_li30614140,home_info_comp_comp_se77371828"
+     ],
+     "ba_is_single_packet": [
+      0
+     ],
+     "ba_is_global_tendering": [
+      0
+     ],
+     "ba_is_limited_tendering": [
+      0
+     ],
+     "is_rc_bid": [
+      0
+     ],
+     "ba_official_details_minName": [
+      "Ministry of Defence"
+     ],
+     "ba_official_details_deptName": [
+      "Department of Military Affairs"
+     ],
+     "bid_schedule": [],
+     "parent_bid_schedule": []
+    }
+   ]
+  }
+ }
+}

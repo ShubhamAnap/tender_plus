@@ -15,6 +15,7 @@ from app.core.config import IST
 from app.core.deps import DB, Admin, CurrentUser, Manager, audit
 from app.core.errors import ApiError, not_found
 from app.models import CrawlRun, SourcePortal, Tender
+from app.services.ingest import IMPLEMENTED_FAMILIES, ensure_portals
 from app.schemas.misc import CrawlRunOut, SelectorTestIn, SelectorTestOut, SourceCreate, SourceOut, SourceUpdate
 
 router = APIRouter(prefix="/sources", tags=["sources"])
@@ -30,6 +31,8 @@ def _get(db: DB, source_id: uuid.UUID, org_id: uuid.UUID) -> SourcePortal:
 
 @router.get("", response_model=list[SourceOut])
 def list_sources(user: CurrentUser, db: DB) -> list[SourceOut]:
+    ensure_portals(db, user.org_id)  # live databases are not seeded: load scrapers/portals.yaml on first view
+    db.commit()
     week = datetime.now(IST) - timedelta(days=7)
     counts = dict(db.execute(select(Tender.portal_id, func.count(Tender.id)).where(Tender.org_id == user.org_id).group_by(Tender.portal_id)).all())
     recent = dict(
@@ -75,16 +78,36 @@ def create_source(body: SourceCreate, user: Admin, db: DB, request: Request) -> 
 
 @router.post("/{source_id}/run", response_model=CrawlRunOut)
 def run_now(source_id: uuid.UUID, user: Manager, db: DB, request: Request) -> CrawlRun:
-    """Phase 0: records a crawl_run but does NOT scrape — spiders arrive in Phase 1/2."""
+    """Queue a real crawl for portals with a fetcher (GeM); other families record a 'skipped' run."""
     s = _get(db, source_id, user.org_id)
     now = datetime.now(IST)
+    if s.family in IMPLEMENTED_FAMILIES:
+        busy = db.scalar(
+            select(CrawlRun).where(CrawlRun.portal_id == s.id, CrawlRun.status.in_(["queued", "running"]), CrawlRun.started_at > now - timedelta(hours=3))
+            .order_by(CrawlRun.started_at.desc()).limit(1)
+        )
+        if busy is not None:
+            return busy  # one crawl per portal at a time (politeness)
+        run = CrawlRun(org_id=s.org_id, portal_id=s.id, started_at=now, status="queued", items_new=0, items_updated=0, errors=0,
+                       log=f"{now:%H:%M:%S} Run requested by {user.email}; waiting for the worker", is_demo=s.is_demo)
+        db.add(run)
+        audit(db, user, "sources.run", "source_portal", s.id, None, request)
+        db.commit()
+        try:
+            from app.workers.celery_app import celery_app
+
+            celery_app.send_task("crawl.portal", args=[str(s.id), str(run.id)])
+        except Exception as exc:  # noqa: BLE001 - Redis/worker down: say so instead of a silent queue
+            run.status, run.finished_at = "failed", datetime.now(IST)
+            run.log += f"\nCould not reach the background worker ({exc.__class__.__name__}). Is the worker container running?"
+            db.commit()
+        db.refresh(run)
+        return run
     log_lines = [
         f"{now:%Y-%m-%d %H:%M:%S} Run requested by {user.email}",
         f"Portal: {s.name} ({s.family}) {s.base_url}",
+        "No fetcher for this portal family yet (CPPP and state portals arrive in stage 2) — nothing was fetched.",
     ]
-    if s.requires_india_ip:
-        log_lines.append("Note: this portal requires an Indian IP (requires_india_ip=true).")
-    log_lines.append("Phase 0: no spider is implemented for this family yet — nothing was fetched.")
     run = CrawlRun(
         org_id=s.org_id, portal_id=s.id, started_at=now, finished_at=now, status="skipped",
         items_new=0, items_updated=0, errors=0, log="\n".join(log_lines), is_demo=s.is_demo,

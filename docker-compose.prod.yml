@@ -20,6 +20,7 @@ services:
     build:
       context: .
       dockerfile: apps/api/Dockerfile
+      target: api
     restart: unless-stopped
     environment:
       DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL to the Coolify PostgreSQL internal URL}
@@ -33,12 +34,14 @@ services:
       - "8000"
     networks: [default, coolify]
 
-  # Scheduled jobs: alert e-mails (instant/hourly/daily/weekly) and bid-deadline reminders.
+  # Scheduled jobs: GeM crawls (every 2 h, with a headless browser), alert e-mails and bid-deadline reminders.
   worker:
     build:
       context: .
       dockerfile: apps/api/Dockerfile
+      target: worker
     restart: unless-stopped
+    shm_size: "512mb"  # Chromium needs more shared memory than Docker's 64 MB default
     command: ["celery", "-A", "app.workers.celery_app", "worker", "--beat", "--loglevel=info", "--concurrency=2", "--schedule=/tmp/celerybeat-schedule"]
     environment:
       DATABASE_URL: ${DATABASE_URL}

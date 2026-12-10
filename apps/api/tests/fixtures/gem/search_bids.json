@@ -1,0 +1,316 @@
+[
+ {
+  "id": "10282252",
+  "b_id": [
+   10282252
+  ],
+  "b_bid_number": [
+   "GEM/2026/B/8374800"
+  ],
+  "b_category_name": [
+   "Custom Bid for Services - 200159028 SERVICE CONTRACT FOR ONLINE ROBOTIC CLEANING OF ASH WATER SUMP "
+  ],
+  "b_total_quantity": [
+   1
+  ],
+  "b_status": [
+   1
+  ],
+  "b_bid_type": [
+   1
+  ],
+  "b_is_bunch": [
+   1
+  ],
+  "b_type": [
+   1
+  ],
+  "b_bid_to_ra": [
+   0
+  ],
+  "b_buyer_status": [
+   0
+  ],
+  "b_eval_type": [
+   0
+  ],
+  "final_start_date_sort": [
+   "2026-12-10T09:45:25Z"
+  ],
+  "final_end_date_sort": [
+   "2026-12-21T10:00:00Z"
+  ],
+  "bd_category_name": [
+   "Custom Bid for Services - 200159028 SERVICE CONTRACT FOR ONLINE ROBOTIC CLEANING OF ASH WATER SUMP OF BgTpp, ASH HANDLING DEPARTMENT"
+  ],
+  "b_is_custom_item": [
+   0
+  ],
+  "is_high_value": [
+   false
+  ],
+  "b_ra_to_bid": [
+   1
+  ],
+  "b_is_inactive": [
+   0
+  ],
+  "b_cat_id": [
+   "services_home_cust"
+  ],
+  "ba_is_single_packet": [
+   0
+  ],
+  "ba_is_global_tendering": [
+   0
+  ],
+  "ba_is_limited_tendering": [
+   0
+  ],
+  "is_rc_bid": [
+   0
+  ],
+  "ba_official_details_minName": [
+   "Ministry of Power"
+  ],
+  "ba_official_details_deptName": [
+   "NA"
+  ],
+  "bid_schedule": [],
+  "parent_bid_schedule": []
+ },
+ {
+  "id": "10230724",
+  "b_id": [
+   10230724
+  ],
+  "b_bid_number": [
+   "GEM/2026/B/8329994"
+  ],
+  "b_category_name": [
+   "Custom Bid for Services - Deployment of 02 Numbers of  Technical Support Manpower for 24 months at "
+  ],
+  "b_total_quantity": [
+   2
+  ],
+  "b_status": [
+   1
+  ],
+  "b_bid_type": [
+   1
+  ],
+  "b_is_bunch": [
+   2
+  ],
+  "b_type": [
+   1
+  ],
+  "b_bid_to_ra": [
+   0
+  ],
+  "b_buyer_status": [
+   0
+  ],
+  "b_eval_type": [
+   0
+  ],
+  "final_start_date_sort": [
+   "2026-12-10T08:49:43Z"
+  ],
+  "final_end_date_sort": [
+   "2026-12-21T09:00:00Z"
+  ],
+  "bd_category_name": [
+   "Custom Bid for Services - Deployment of 02 Numbers of  Technical Support Manpower for 24 months at 296MW Fatehgarh Solar Plant,Custom Bid for Services - Amount linked to safety aspects"
+  ],
+  "b_is_custom_item": [
+   0
+  ],
+  "is_high_value": [
+   false
+  ],
+  "b_ra_to_bid": [
+   1
+  ],
+  "b_is_inactive": [
+   0
+  ],
+  "b_cat_id": [
+   "services_home_cust"
+  ],
+  "ba_is_single_packet": [
+   0
+  ],
+  "ba_is_global_tendering": [
+   0
+  ],
+  "ba_is_limited_tendering": [
+   0
+  ],
+  "is_rc_bid": [
+   0
+  ],
+  "ba_official_details_minName": [
+   "Ministry of Power"
+  ],
+  "ba_official_details_deptName": [
+   "NA"
+  ],
+  "bid_schedule": [],
+  "parent_bid_schedule": []
+ },
+ {
+  "id": "10283030",
+  "b_id": [
+   10283030
+  ],
+  "b_bid_number": [
+   "GEM/2026/B/8375454"
+  ],
+  "b_category_name": [
+   "Off - Grid Solar Photovoltaic (PV) Power Plant (V2)"
+  ],
+  "b_total_quantity": [
+   1
+  ],
+  "b_status": [
+   1
+  ],
+  "b_bid_type": [
+   1
+  ],
+  "b_is_bunch": [
+   1
+  ],
+  "b_type": [
+   0
+  ],
+  "b_bid_to_ra": [
+   0
+  ],
+  "b_buyer_status": [
+   0
+  ],
+  "b_eval_type": [
+   0
+  ],
+  "final_start_date_sort": [
+   "2026-12-09T23:32:40Z"
+  ],
+  "final_end_date_sort": [
+   "2026-12-21T20:00:00Z"
+  ],
+  "bd_category_name": [
+   "Off - Grid Solar Photovoltaic (PV) Power Plant (V2)"
+  ],
+  "b_is_custom_item": [
+   0
+  ],
+  "is_high_value": [
+   false
+  ],
+  "b_ra_to_bid": [
+   1
+  ],
+  "b_is_inactive": [
+   0
+  ],
+  "b_cat_id": [
+   "home_powe_po73836584_powe_of07864636"
+  ],
+  "ba_is_single_packet": [
+   0
+  ],
+  "ba_is_global_tendering": [
+   0
+  ],
+  "ba_is_limited_tendering": [
+   0
+  ],
+  "is_rc_bid": [
+   0
+  ],
+  "ba_official_details_deptName": [
+   "Rural Development and Panchayat Raj Department Maharashtra"
+  ],
+  "bid_schedule": [],
+  "parent_bid_schedule": []
+ },
+ {
+  "id": "10282969",
+  "b_id": [
+   10282969
+  ],
+  "b_bid_number": [
+   "GEM/2026/B/8375394"
+  ],
+  "b_category_name": [
+   "Facility Management Services - LumpSum Based - PROVIDING AND FIXING OF 05KW OFGRID SOLAR POWER PLAN"
+  ],
+  "b_total_quantity": [
+   1
+  ],
+  "b_status": [
+   1
+  ],
+  "b_bid_type": [
+   1
+  ],
+  "b_is_bunch": [
+   1
+  ],
+  "b_type": [
+   1
+  ],
+  "b_bid_to_ra": [
+   0
+  ],
+  "b_buyer_status": [
+   0
+  ],
+  "b_eval_type": [
+   0
+  ],
+  "final_start_date_sort": [
+   "2026-12-09T22:01:58Z"
+  ],
+  "final_end_date_sort": [
+   "2026-12-21T18:00:00Z"
+  ],
+  "bd_category_name": [
+   "Facility Management Services - LumpSum Based - PROVIDING AND FIXING OF 05KW OFGRID SOLAR POWER PLANT AT FISHARVAN DEPOT; AS PER ESTIMATE; Consumables to be provided by service provider (inclusive in contract cost)"
+  ],
+  "b_is_custom_item": [
+   0
+  ],
+  "is_high_value": [
+   false
+  ],
+  "b_ra_to_bid": [
+   1
+  ],
+  "b_is_inactive": [
+   0
+  ],
+  "b_cat_id": [
+   "services_home_fa85086605_fa43870134"
+  ],
+  "ba_is_single_packet": [
+   0
+  ],
+  "ba_is_global_tendering": [
+   0
+  ],
+  "ba_is_limited_tendering": [
+   0
+  ],
+  "is_rc_bid": [
+   0
+  ],
+  "ba_official_details_deptName": [
+   "Forest Department Uttar Pradesh"
+  ],
+  "bid_schedule": [],
+  "parent_bid_schedule": []
+ }
+]

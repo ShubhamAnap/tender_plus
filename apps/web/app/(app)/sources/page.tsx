@@ -39,10 +39,16 @@ function humanCron(cron: string | null | undefined): string {
   return cron;
 }
 
-const RUN_TONE: Record<string, "success" | "danger" | "neutral" | "warning" | "info"> = { success: "success", failed: "danger", skipped: "neutral", partial: "warning", running: "info" };
+const RUN_TONE: Record<string, "success" | "danger" | "neutral" | "warning" | "info"> = { success: "success", failed: "danger", skipped: "neutral", partial: "warning", running: "info", queued: "info" };
+const ACTIVE = new Set(["queued", "running"]);
 
 function RunsSheet({ source, onClose }: { source: SourceOut | null; onClose: () => void }) {
-  const q = useQuery({ queryKey: ["sources", "runs", source?.id], queryFn: () => api.get<CrawlRunOut[]>(`/sources/${source!.id}/runs`), enabled: !!source });
+  const q = useQuery({
+    queryKey: ["sources", "runs", source?.id],
+    queryFn: () => api.get<CrawlRunOut[]>(`/sources/${source!.id}/runs`),
+    enabled: !!source,
+    refetchInterval: (query) => (query.state.data?.some((r) => ACTIVE.has(r.status)) ? 5000 : false),
+  });
   return (
     <Sheet open={!!source} onOpenChange={(o) => !o && onClose()} title={`Run history — ${source?.name ?? ""}`} description={source?.base_url} className="sm:max-w-xl">
       {!q.data ? (
@@ -190,7 +196,8 @@ export default function SourcesPage() {
   const isAdmin = can("admin");
   const [runs, setRuns] = useState<SourceOut | null>(null);
   const [add, setAdd] = useState(false);
-  const q = useQuery({ queryKey: ["sources"], queryFn: () => api.get<SourceOut[]>("/sources") });
+  const [watching, setWatching] = useState(false);
+  const q = useQuery({ queryKey: ["sources"], queryFn: () => api.get<SourceOut[]>("/sources"), refetchInterval: watching ? 10000 : false });
   const toggle = useMutation({
     mutationFn: ({ id, enabled }: { id: string; enabled: boolean }) => api.patch(`/sources/${id}`, { enabled }),
     onSuccess: (_r, v) => {
@@ -202,7 +209,15 @@ export default function SourcesPage() {
   const run = useMutation({
     mutationFn: (id: string) => api.post<CrawlRunOut>(`/sources/${id}/run`),
     onSuccess: (r) => {
-      toast.message(r.status === "skipped" ? "Run recorded — scrapers arrive in Phase 1" : `Run ${r.status}`, { description: r.log.split("\n")[0] });
+      if (ACTIVE.has(r.status)) {
+        toast.success("Crawl started", { description: "It runs in the background and can take several minutes. Open “Run history” to follow it." });
+        setWatching(true);
+        setTimeout(() => setWatching(false), 30 * 60 * 1000);
+      } else if (r.status === "skipped") {
+        toast.message("Nothing fetched", { description: "This portal's fetcher is not built yet (CPPP and state portals arrive in stage 2)." });
+      } else {
+        toast.error(`Run ${r.status}`, { description: r.log.split("\n").pop() });
+      }
       qc.invalidateQueries({ queryKey: ["sources"] });
     },
     onError: (e) => toast.error(errMsg(e)),
@@ -226,7 +241,7 @@ export default function SourcesPage() {
       ) : !q.data ? (
         <TableSkeleton rows={10} cols={7} />
       ) : q.data.length === 0 ? (
-        <EmptyState icon={<Database className="size-6" />} title="No sources" description="Portals from scrapers/portals.yaml are loaded by the seed script." />
+        <EmptyState icon={<Database className="size-6" />} title="No sources" description="Portals from scrapers/portals.yaml load automatically. Reload the page if this stays empty." />
       ) : (
         <Card className="overflow-x-auto">
           <table className="w-full min-w-[980px] text-sm">

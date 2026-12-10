@@ -49,6 +49,13 @@ def score_text(title: str, description: str | None, dictionary: dict[str, Any] |
             matched.append(entry["term"])
     if matched:
         score += 20  # any core-product match is at least moderately relevant
+        # GeM titles are item lists ("Sofa, Table, Inverter, Lamp, ..."). One matching item among many is
+        # a weak signal, so scale by the share of items that mention one of our products.
+        items = [x.strip() for x in re.split(r",(?![^()]*\))", t) if x.strip()]
+        if len(items) >= 3:
+            all_terms = [x for e in d.get("products", []) for x in _terms(e)]
+            hits = sum(1 for it in items if any(_hit(x, it) for x in all_terms))
+            score *= max(0.3, hits / len(items))
     for neg in d.get("negative", []):
         if _hit(neg.lower(), t):
             score -= 40

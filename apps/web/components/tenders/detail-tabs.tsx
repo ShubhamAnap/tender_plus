@@ -226,7 +226,9 @@ export function EligibilityTab({ t }: { t: TenderDetail }) {
             )}
           </CardTitle>
           <p className="mt-1 text-xs text-muted-foreground">
-            Source: {x.model ?? "demo"} · confidence {x.confidence !== null ? `${Math.round(x.confidence * 100)}%` : "—"} · always check against the PDF.
+            {x.model === "gem-bid-document"
+              ? "Read from the GeM bid document · always check against the PDF."
+              : `Source: ${x.model ?? "demo"} · confidence ${x.confidence !== null ? `${Math.round(x.confidence * 100)}%` : "—"} · always check against the PDF.`}
           </p>
         </div>
         {canEdit && (

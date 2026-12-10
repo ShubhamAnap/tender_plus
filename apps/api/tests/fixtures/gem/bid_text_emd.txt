@@ -1,0 +1,1140 @@
+Bid
+Details
+/Bid End Date/Time
+30-12-2026 17:00:00
+/Bid Opening
+Date/Time
+31-12-2026 17:00:00
+/Bid Offer
+Validity (From End Date)
+180 (Days)
+/Ministry/State Name
+Ministry Of Electronics And Information Technology
+/Department Name
+Department Of Electronics And Information Technology
+/Organisation Name
+National Institute Of Electronics And Information Technology
+- Nielit (formerly Doeacc Society)
+/Office Name
+Dr B A M University Campus Aurangabad
+431004
+/ Contact details of
+Grievance redressal
+HOD Email id :redacted@example.gov.in
+Buyer Email id: redacted@example.gov.in
+/Total Quantity
+129
+/Item Category
+Pro Range PR1200 20A Dual Channel Li ion LiPo LiHV 6S
+Drone Battery Charger , T Motors AM480 3D 5 6S 900KV
+Freestyle Flight Plane Motor , ESC , Bonka 5200mAh 14
+point 8V 35C Lithium Polymer Battery for RC Models ,
+Radiolink CrossFlight Flight Controller , Flysky FS i6X 2 point
+4GHz 6CH AFHDS 2A RC Transmitter With FS iA10B 2 point
+4GHz 10CH Receiver , TowerPro MG995 Metal Gear Servo
+Motor 180 degrees Rotation , Pro Range Propellers 1245MR
+12X4 point 5 Glass Fiber Nylon MR Grey 1CW Plus 1CCW
+1pair , S500 Carbon Fiber Quadcopter Drone Frame Kit ,
+Cube Orange Plus Standard Set ADS B , Here3 Plus with
+iStand , WOL3D Bambulab P1S 3D Printing Print Fast Build
+Volume 256 x 256 x 256mm , 3D Printer Filament Material
+PTEG 1 point 75 MM , 3D Printer Filament Material PLA 1
+point 75 MM , 3D Printer Filament Material LW PLA 1 point
+75 MM , Arducam IMX519 Autofocus B0371 , Raspberry Pi
+Zero 2 W SC0510 , SIYI HM30 Full HD Digital Transmission
+System , Raspberry Pi 5 , Memory Card
+Bid
+Number
+GEM/2026/B/8338806
+Dated
+: 09-12-2026
+/ Bid Document
+1 / 22
+GeMARPTS
+7'89
+7'89
+/ Searched
+Strings used in GeMARPTS
+Li-ion / LiPo / LiHV 6S Drone Battery Charger, T Motors
+AM480 3D 5-6S 900KV Freestyle Flight Plane Motor,
+Electronic Speed Controller, Bonka 5200mAh 14.8V 35C
+Lithium Polymer Battery for RC Models, Radiolink
+CrossFlight Flight Controller, Flysky FS-i6X 2.4GHz 6CH
+AFHDS 2A
+, TowerPro MG995 Metal Gear Servo Motor (180
+Rotation) , Pro-Range Propellers 1245MR(12X4.5) Glass
+Fiber Nylon MR Grey 1CW+1CC W-1pair, S500 Carbon Fiber
+Quadcopter Drone Frame Kit, Cube Orange+ Standard Set
+ADS-B, Here3+ with iStand, WOL3D Bambulab P1S 3D
+Printing,
+Print Fast, Build Volume - 256 x 256 x 256mm., 3D
+Printer Filament Material: PTEG (1.75 MM), 3D Printer
+Filament Material: PLA
+(1.75 MM), 3D Printer Filament
+Material:LW-PLA (1.75 MM), Arducam IMX519 Autofocus
+B0371, Raspberry Pi Zero 2 W (SC0510), SIYI HM30 Full HD
+Digital Transmission System, Raspberry Pi 5, 128 GB
+Memory Card
+Searched String
+: Li-ion / LiPo / LiHV 6S Drone Battery
+Charger
+Category not available on GeM for the text string uploaded
+by the buyer
+Searched String
+: T Motors AM480 3D 5-6S 900KV
+Freestyle Flight Plane Motor
+Line Operated Three Phase AC Motors (Induction Motor) ISI
+Marked To IS 12615
+Searched String
+: Electronic Speed Controller
+Wireless Controller, magnetic stirrers, Temperature
+Controller, Directional Control Valve, PID Controller, Sanitary
+Napkins Incinerator Machine with Smoke Control Unit, Speed
+Hurdles, Electronic Weighing Scales, Motorized Pipette
+Controller, Air Curtain
+Searched String
+: Bonka 5200mAh 14.8V 35C Lithium
+Polymer Battery for RC Models
+7 Watt White-LED Based Solar Street Lighting System As Per
+MNRE Specification, Lithium Battery for Hand Held Radio Set
+as per MHA QR
+Searched String
+: Radiolink CrossFlight Flight Controller
+LCR Meter
+Searched String
+: Flysky FS-i6X 2.4GHz 6CH AFHDS 2A
+Cotton Towelling And Towels Conforming To IS 7056 (V4),
+Unplsticized PVC Pipes for Water Supply conforming to IS
+4985, Desk and Bench Set for Classroom/Training Area,
+File/Folder (V3), Built up Trucks (V3), Copper Alloy Gate
+Valve For Waterworks Purpose (V2) Conforming to IS 778,
+shoes school pvc boys
+girls, Correspondence Envelopes (V3)
+Conforming to IS 13892, XLPE Cable for Working Voltage up
+to and Including 1.1 KV Marked To IS 7098 (Part 1), Line
+Interactive UPS with AVR (V2)
+Searched String
+: TowerPro MG995 Metal Gear Servo Motor
+(180 Rotation)
+Bid
+Details
+2 / 22
+GeMARPTS
+/ Searched
+Result generated in GeMARPTS
+Category not available on GeM for the text string uploaded
+by the buyer
+Searched String
+: Pro-Range Propellers 1245MR(12X4.5)
+Glass Fiber Nylon MR Grey 1CW+1CC W-1pair
+Compostable Nursery Bags
+Searched String
+: S500 Carbon Fiber Quadcopter Drone
+Frame Kit
+Category not available on GeM for the text string uploaded
+by the buyer
+Searched String
+: Cube Orange+ Standard Set ADS-B
+Yankauer Suction Set
+Searched String
+: Here3+ with iStand
+Stud with Nuts, Revolving Chair (V5), Walker with Crutches,
+Wooden Shelf / Case / Rack / Credenza / Modular Storage
+(V2), Door With Assembly, Modular Table / Meeting Table /
+Centre Table (V2), Suitcase with Trolley (CRPF), Dental
+Composite Kit with Etchant and Bonding Agent, Conference
+Speakerphone with Bluetooth, High End Desktop Computer
+Searched String
+: WOL3D Bambulab P1S 3D Printing,
+Print
+Fast, Build Volume - 256 x 256 x 256mm.
+Computer Paper (V3) Conforming to IS 12766 (In Packet),
+Maps, Computer Paper (V3) Conforming to IS 12766,
+Information Boards or Illustration Board (V2)
+Searched String
+: 3D Printer Filament Material: PTEG (1.75
+MM)
+Portable Toilet, Non Sparking Ring Slugging Spanners (V2),
+XLPE Cable for Working Voltage up to and Including 1.1 KV
+Marked To IS 7098 (Part 1)
+Searched String
+: 3D Printer Filament Material: PLA
+(1.75
+MM)
+Industrial 3D Printer, Portable Toilet, Non Sparking Ring
+Slugging Spanners (V2), XLPE Cable for Working Voltage up
+to and Including 1.1 KV Marked To IS 7098 (Part 1)
+Searched String
+: 3D Printer Filament Material:LW-PLA
+(1.75 MM)
+Industrial 3D Printer, Portable Toilet, Non Sparking Ring
+Slugging Spanners (V2), XLPE Cable for Working Voltage up
+to and Including 1.1 KV Marked To IS 7098 (Part 1)
+Searched String
+: Arducam IMX519 Autofocus B0371
+Category not available on GeM for the text string uploaded
+by the buyer
+Searched String
+: Raspberry Pi Zero 2 W (SC0510)
+Category not available on GeM for the text string uploaded
+by the buyer
+Searched String
+: SIYI HM30 Full HD Digital Transmission
+System
+IP/PSTN Conference Phone, Video Recorder for CCTV System
+Bid
+Details
+3 / 22
+(V2), Professional Large Format Display (V2), IGBT Based
+Heavy Duty Power Source Air Plasma Cutting System with
+compressor
+Searched String
+: Raspberry Pi 5
+5-5 Dithiobis -2-2 Nitrobenzoic Acid, File/Folder (V3),
+Indoxacarb 5% + Fipronil 5% SC (Suspension Concentrate),
+DIGITAL SIGNAL PROCESSING BOARD, 5-Sulfosalicylic acid,
+All in One PC (V2), 5-5 Dithiobis -2-2 Nitrobenzoic Acid (V2),
+FPGA Development and Evaluation Board, Butachlor 5%
+Granule(GR), High End Desktop Computer
+Searched String
+: 128 GB Memory Card
+Memory Card Reader (V2), Fixed Computer Workstation
+(V2), Memory Cards (SD, microSD, CFexpress, XQD, SxS),
+Pendrive (V2), Random Access Memory (RAM) Module,
+Tablet Computer (V2), Internal Storage Device (SSD/HDD)
+(V2), Camera Trap / Trail Camera (V2), Digital Data Logger
+/ Relevant
+Categories selected for notification
+Industrial 3D Printer
+FPGA Development and Evaluation Board
+Unmanned Aerial Vehicle / Drones for Agricultural
+Purposes (V3)
+/BOQ Title
+Procurement and Installation of Drone UAV and Associated
+Equipment and Components
+/Minimum Average Annual
+Turnover of the bidder (For the last 3
+Financial Years)
+5 Lakh (s)
+/OEM Average Turnover (Last 3 Years)
+30 Lakh (s)
+7L
+7L
+/Years of Past Experience Required for
+same/similar service
+3 Year (s)
+/Turnover eligibility criteria
+GeM verified turnover
+MSE Relaxation for
+Years Of Experience
+and
+Turnover
+Yes
+Complete
+/ Startup Relaxation for
+Years Of
+Experience
+and
+Turnover
+Yes
+Complete
+/Document required
+from seller
+Experience Criteria,Past Performance,Bidder
+Turnover,Certificate (Requested in ATC),OEM Authorization
+Certificate,OEM Annual Turnover,Compliance of BoQ
+specification and supporting document
+*In case any bidder is seeking exemption from Experience /
+Turnover Criteria, the supporting documents to prove his
+eligibility for exemption must be uploaded for evaluation by
+the buyer
+Bid
+Details
+4 / 22
+/Do you want to show
+documents uploaded by bidders to all
+bidders participated in bid?
+Yes (Documents submitted as part of a clarification or
+representation during the tender/bid process will also be
+displayed to other participated bidders after log in)
+/ Minimum number of
+bids required to disable automatic bid
+extension
+Number
+of
+days
+for
+which
+Bid
+would
+be
+auto
+extended
+B4
+B4
+Number
+of
+Auto
+Extension
+count
+/Past Performance
+50 %
+/Bid to RA enabled
+No
+/Type of Bid
+Two Packet Bid
+/Primary product category
+Radiolink CrossFlight Flight Controller
+/Time allowed for Technical
+Clarifications during technical evaluation
+2 Days
+4P
+4P
+)/Inspection Required (By
+Empanelled Inspection Authority / Agencies
+pre-registered with GeM)
+No
+/Evaluation Method
+Total value wise evaluation
+/Arbitration Clause
+No
+/Mediation Clause
+No
+Bid
+Details
+/EMD Detail
+/Advisory Bank
+State Bank of India
+/EMD Amount
+34845
+/ePBG Detail
+/Advisory Bank
+State Bank of India
+/ePBG Percentage(%)
+3.00
+5 / 22
+/Duration of ePBG
+required (Months).
+26
+e:P
+/EMD EXEMPTION: The bidder seeking EMD exemption, must submit the valid supporting document
+for the relevant category as per GeM GTC with the bid. Under MSE category, only manufacturers for goods and
+Service Providers for Services are eligible for exemption from EMD. Traders are excluded from the purview of this
+Policy.
+/ EMD & Performance security should be
+in favour of Beneficiary, wherever it is applicable.
+/ Earnest Money Deposit (EMD) shall also be accepted by
+the buyer in the form of a surety bond.
+/Beneficiary :
+NIELIT Chhatrapati Sambhajinagar
+Dr B A M University campus Aurangabad
+431004, Department of Electronics and Information Technology,
+National Institute of Electronics and Information Technology - NIELIT (formerly DOEACC Society), Ministry of
+Electronics and Information Technology
+(Executive Director)
+Bid splitting not applied.
+/ MII Purchase Preference
+/ MII Purchase Preference
+Yes
+/ Purchase
+Preference to MII sellers availabele upto price
+within L1+X%
+20
+/ Maximum Percentage of Bid
+quantity for MII purchase preference
+50
+2017
+16.09.2020 (
+/ Allow
+participation only from Class 1/Class 2 local
+suppliers as per the Public
+procurement(Preference to Make-in-india) order
+2017 date 16.09.2020(as amended and
+applicable time to time)
+Yes, in compliance with the MII ORDER : DPIIT Order(as
+amended and applicable time to time)
+/MSE Purchase Preference
+/MSE Purchase Preference
+Yes
+6 / 22
+Purchase Preference to MSE OEMs/ Service
+Provider available upto price within L1+X%
+15
+/ Percentage of Bid quantity/amount for
+MSE OEMs/ Service Provider Purchase preference
+25
+1. If the bidder is a Micro or Small Enterprise as per latest orders issued by Ministry of MSME, the bidder shall be
+relaxed from the eligibility criteria of "Experience Criteria" as defined above subject to meeting of quality and
+technical specifications. The bidder seeking Relaxation from Experience Criteria, shall upload the supporting
+documents to prove his eligibility for Relaxation.
+2. If the bidder is a Micro or Small Enterprise (MSE) as per latest orders issued by Ministry of MSME, the bidder
+shall be relaxed from the eligibility criteria of "Bidder Turnover" as defined above subject to meeting of quality
+and technical specifications. If the bidder itself is MSE OEM of the offered products, it would be relaxed from the
+"OEM Average Turnover" criteria also subject to meeting of quality and technical specifications. The bidder
+seeking Relaxation from Turnover, shall upload the supporting documents to prove his eligibility for Relaxation.
+3. If the bidder is a DPIIT registered Startup, the bidder shall be relaxed from the the eligibility criteria of
+"Experience Criteria" as defined above subject to their meeting of quality and technical specifications. The bidder
+seeking Relaxation from Experience Criteria, shall upload the supporting documents to prove his eligibility for
+Relaxation.
+4. If the bidder is a DPIIT registered Startup, the bidder shall be relaxed from the the eligibility criteria of "Bidder
+Turnover" as defined above subject to their meeting of quality and technical specifications. If the bidder is DPIIT
+Registered OEM of the offered products, it would be relaxed from the "OEM Average Turnover" criteria also
+subject to meeting of quality and technical specifications. The bidder seeking Relaxation from Turnover shall
+upload the supporting documents to prove his eligibility for Relaxation.
+5. The minimum average annual financial turnover of the bidder during the last three financial years, ending on
+31st March of the previous financial year, should be as indicated in the bid document. The turnover of the bidder
+shall be validated by the system based on the financial data available on the GeM portal. The average turnover
+shall be calculated based on the last three financial years where data is available; in case data is available for
+only two of the last three financial years, the average shall be computed based on those two years. In case the
+date of constitution / incorporation of the bidder is less than three years old, the average turnover in respect of
+the completed financial years after the date of constitution / incorporation shall be taken into account for this
+criterion. No separate documentary evidence is required to be uploaded by the bidder for this criterion, as the
+system shall derive and validate the turnover figures from the data available on the GeM portal.
+6. Experience Criteria: In respect of the filter applied for experience criteria, the Bidder or its OEM of the product
+offered in the bid {themselves or through reseller(s)} should have regularly, manufactured and supplied same or
+similar Category Products to any Central / State Govt Organization / PSU for number of Financial years as
+indicated above in the bid document before the bid opening date. Copies of relevant contracts and delivery
+acceptance certificates like CRAC to be submitted along with bid in support of having supplied some quantity
+during each of the Financial year. In case of bunch bids, the category of primary product having highest value
+should meet this criterion.
+7. OEM Turn Over Criteria: The minimum average annual financial turnover of the OEM of the offered product
+during the last three years, ending on 31st March of the previous financial year, should be as indicated in the bid
+document. Documentary evidence in the form of certified Audited Balance Sheets of relevant periods or a
+certificate from the Chartered Accountant / Cost Accountant indicating the turnover details for the relevant period
+shall be uploaded with the bid. In case the date of constitution / incorporation of the OEM is less than 3 year old,
+the average turnover in respect of the completed financial years after the date of constitution shall be taken into
+account for this criteria.
+8. Preference to Make In India products (For bids < 200 Crore):Preference shall be given to
+Class 1 local supplier
+as defined in public procurement (Preference to Make in India), Order 2017 as amended from time to time and its
+subsequent Orders/Notifications issued by concerned Nodal Ministry for specific Goods/Products. The minimum
+local content to qualify as a Class 1 local supplier is denoted in the bid document. If the bidder wants to avail the
+Purchase preference, the bidder must upload a certificate from the OEM regarding the percentage of the local
+content and the details of locations at which the local value addition is made along with their bid, failing which
+no purchase preference shall be granted. In case the bid value is more than Rs 10 Crore, the declaration relating
+to percentage of local content shall be certified by the statutory auditor or cost auditor, if the OEM is a company
+7 / 22
+and by a practicing cost accountant or a chartered accountant for OEMs other than companies as per the Public
+Procurement (preference to Make-in -India) order 2017 dated
+04.06.2020. Only Class-I and Class-II Local suppliers
+as per MII
+order dated 4.6.2020 will be eligible to bid. Non - Local suppliers as per MII order dated 04.06.2020 are
+not eligible to participate. However, eligible micro and small enterprises will be allowed to participate .The
+buyers are advised to refer the
+OM No.F.1/4/2021-PPD dated 18.05.2023.
+OM_No.1_4_2021_PPD_dated_18.05.2023
+for compliance of Concurrent application of Public Procurement Policy
+for Micro and Small Enterprises Order, 2012 and Public Procurement (Preference to Make in India) Order, 2017
+and its subsequent Orders/Notifications issued by concerned Ministry .Benefits of MSE will be allowed only if
+seller/service provider is validated on-line in GeM profile as well as validated and approved by Buyer after
+evaluation of documents submitted.
+Purchase preference to Micro and Small Enterprises (MSEs):
+Purchase preference will be given to MSEs
+having valid Udyam Certificate and whose credentials are validated online through Udyam Registration portal as
+defined in Public Procurement Policy for Micro and Small Enterprises (MSEs) Order, 2012 dated 23.03.2012 issued
+by Ministry of Micro, Small and Medium Enterprises and its subsequent Orders/Notifications issued by concerned
+Ministry. If the bidder wants to avail themselves of the Purchase preference, the bidder must be the
+manufacturer / OEM of the offered product on GeM. In respect of bid for Services, the bidder must be the Service
+provider of the offered Service. Traders are excluded from the purview of Public Procurement Policy for Micro and
+Small Enterprises and hence resellers offering products manufactured by some other OEM are not eligible for any
+purchase preference. Relevant documentary evidence in this regard shall be uploaded along with the bid in
+respect of the offered product or service, and Buyer will decide eligibility for purchase preference based on
+documentary evidence submitted in case of product bids, whereas in case of services the eligibility is
+automatically validated. If L-1 is not an MSE and MSE Seller (s) has / have quoted price within L-1+ 15% (Selected
+by Buyer) of margin of purchase preference /price band defined in relevant policy, such MSE Seller shall be given
+opportunity to match L-1 price and contract will be awarded for 25% (selected by Buyer) percentage of total
+quantity. The buyers are advised to refer the
+OM_No.1_4_2021_PPD_dated_18.05.2023
+for compliance of
+Concurrent application of Public Procurement Policy for Micro and Small Enterprises Order, 2012 and Public
+Procurement (Preference to Make in India) Order, 2017. Benefits of MSE will be allowed only if seller is validated
+on-line in GeM profile as well as validated and approved by Buyer after evaluation of documents submitted.
+10. Estimated Bid Value indicated above is being declared solely for the purpose of guidance on EMD amount and
+for determining the Eligibility Criteria related to Turn Over, Past Performance and Project / Past Experience etc.
+This has no relevance or bearing on the price to be quoted by the bidders and is also not going to have any
+impact on bid participation. Also this is not going to be used as a criteria in determining reasonableness of
+quoted prices which would be determined by the buyer based on its own assessment of reasonableness and
+based on competitive prices received in Bid / RA process.
+11. Past Performance: The Bidder or its OEM {themselves or through re-seller(s)} should have supplied same or
+similar Category Products for 50% of bid quantity, in at least one of the last three Financial years before the bid
+opening date to any Central / State Govt Organization / PSU. Copies of relevant contracts (proving supply of
+cumulative order quantity in any one financial year) to be submitted along with bid in support of quantity
+supplied in the relevant Financial year. In case of bunch bids, the category related to primary product having
+highest bid value should meet this criterion.
+Pro Range PR1200 20A Dual Channel Li Ion LiPo LiHV 6S Drone Battery Charger
+/Minimum 50% and 20% Local
+Content required for qualifying as Class 1 and Class 2 Local Supplier respectively)
+/Technical Specifications
+Specification Document
+View File
+BOQ Detail Document
+View File
+Advisory-Please refer attached BOQ document for detailed consignee list and delivery period.
+/Consignees/Reporting Officer and Quantity
+8 / 22
+/S.N
+/Consignee
+Reporting/Officer
+/Address
+/Quantity
+/Delivery
+Days
+Consignee Officer
+431004,NIELIT Aurangabad
+CEDTI Complex
+Dr. BAM
+University Campus
+30
+T Motors AM480 3D 5 6S 900KV Freestyle Flight Plane Motor
+/Minimum 50% and 20% Local
+Content required for qualifying as Class 1 and Class 2 Local Supplier respectively)
+/Technical Specifications
+Specification Document
+View File
+BOQ Detail Document
+View File
+Advisory-Please refer attached BOQ document for detailed consignee list and delivery period.
+/Consignees/Reporting Officer and Quantity
+/S.N
+/Consignee
+Reporting/Officer
+/Address
+/Quantity
+/Delivery
+Days
+Consignee Officer
+431004,NIELIT Aurangabad
+CEDTI Complex
+Dr. BAM
+University Campus
+30
+ESC
+/Minimum 50% and 20% Local
+Content required for qualifying as Class 1 and Class 2 Local Supplier respectively)
+/Technical Specifications
+Specification Document
+View File
+BOQ Detail Document
+View File
+Advisory-Please refer attached BOQ document for detailed consignee list and delivery period.
+9 / 22
+/Consignees/Reporting Officer and Quantity
+/S.N
+/Consignee
+Reporting/Officer
+/Address
+/Quantity
+/Delivery
+Days
+Consignee Officer
+431004,NIELIT Aurangabad
+CEDTI Complex
+Dr. BAM
+University Campus
+30
+Bonka 5200mAh 14 Point 8V 35C Lithium Polymer Battery For RC Models
+/Minimum 50% and 20% Local
+Content required for qualifying as Class 1 and Class 2 Local Supplier respectively)
+/Technical Specifications
+Specification Document
+View File
+BOQ Detail Document
+View File
+Advisory-Please refer attached BOQ document for detailed consignee list and delivery period.
+/Consignees/Reporting Officer and Quantity
+/S.N
+/Consignee
+Reporting/Officer
+/Address
+/Quantity
+/Delivery
+Days
+Consignee Officer
+431004,NIELIT Aurangabad
+CEDTI Complex
+Dr. BAM
+University Campus
+30
+Radiolink CrossFlight Flight Controller
+/Minimum 50% and 20% Local
+Content required for qualifying as Class 1 and Class 2 Local Supplier respectively)
+/Technical Specifications
+Specification Document
+View File
+BOQ Detail Document
+View File
+Advisory-Please refer attached BOQ document for detailed consignee list and delivery period.
+10 / 22
+/Consignees/Reporting Officer and Quantity
+/S.N
+/Consignee
+Reporting/Officer
+/Address
+/Quantity
+/Delivery
+Days
+Consignee Officer
+431004,NIELIT Aurangabad
+CEDTI Complex
+Dr. BAM
+University Campus
+30
+Flysky FS I6X 2 Point 4GHz 6CH AFHDS 2A RC Transmitter With FS IA10B 2 Point 4GHz
+10CH Receiver
+/Minimum 50% and 20% Local
+Content required for qualifying as Class 1 and Class 2 Local Supplier respectively)
+/Technical Specifications
+Specification Document
+View File
+BOQ Detail Document
+View File
+Advisory-Please refer attached BOQ document for detailed consignee list and delivery period.
+/Consignees/Reporting Officer and Quantity
+/S.N
+/Consignee
+Reporting/Officer
+/Address
+/Quantity
+/Delivery
+Days
+Consignee Officer
+431004,NIELIT Aurangabad
+CEDTI Complex
+Dr. BAM
+University Campus
+30
+TowerPro MG995 Metal Gear Servo Motor 180 Degrees Rotation
+/Minimum 50% and 20% Local
+Content required for qualifying as Class 1 and Class 2 Local Supplier respectively)
+/Technical Specifications
+Specification Document
+View File
+BOQ Detail Document
+View File
+Advisory-Please refer attached BOQ document for detailed consignee list and delivery period.
+11 / 22
+/Consignees/Reporting Officer and Quantity
+/S.N
+/Consignee
+Reporting/Officer
+/Address
+/Quantity
+/Delivery
+Days
+Consignee Officer
+431004,NIELIT Aurangabad
+CEDTI Complex
+Dr. BAM
+University Campus
+30
+30
+Pro Range Propellers 1245MR 12X4 Point 5 Glass Fiber Nylon MR Grey 1CW Plus 1CCW
+1pair
+/Minimum 50% and 20% Local
+Content required for qualifying as Class 1 and Class 2 Local Supplier respectively)
+/Technical Specifications
+Specification Document
+View File
+BOQ Detail Document
+View File
+Advisory-Please refer attached BOQ document for detailed consignee list and delivery period.
+/Consignees/Reporting Officer and Quantity
+/S.N
+/Consignee
+Reporting/Officer
+/Address
+/Quantity
+/Delivery
+Days
+Consignee Officer
+431004,NIELIT Aurangabad
+CEDTI Complex
+Dr. BAM
+University Campus
+20
+30
+S500 Carbon Fiber Quadcopter Drone Frame Kit
+/Minimum 50% and 20% Local
+Content required for qualifying as Class 1 and Class 2 Local Supplier respectively)
+/Technical Specifications
+Specification Document
+View File
+BOQ Detail Document
+View File
+12 / 22
+Advisory-Please refer attached BOQ document for detailed consignee list and delivery period.
+/Consignees/Reporting Officer and Quantity
+/S.N
+/Consignee
+Reporting/Officer
+/Address
+/Quantity
+/Delivery
+Days
+Consignee Officer
+431004,NIELIT Aurangabad
+CEDTI Complex
+Dr. BAM
+University Campus
+30
+Cube Orange Plus Standard Set ADS B
+/Minimum 50% and 20% Local
+Content required for qualifying as Class 1 and Class 2 Local Supplier respectively)
+/Technical Specifications
+Specification Document
+View File
+BOQ Detail Document
+View File
+Advisory-Please refer attached BOQ document for detailed consignee list and delivery period.
+/Consignees/Reporting Officer and Quantity
+/S.N
+/Consignee
+Reporting/Officer
+/Address
+/Quantity
+/Delivery
+Days
+Consignee Officer
+431004,NIELIT Aurangabad
+CEDTI Complex
+Dr. BAM
+University Campus
+30
+Here3 Plus With IStand
+/Minimum 50% and 20% Local
+Content required for qualifying as Class 1 and Class 2 Local Supplier respectively)
+/Technical Specifications
+Specification Document
+View File
+BOQ Detail Document
+View File
+13 / 22
+Advisory-Please refer attached BOQ document for detailed consignee list and delivery period.
+/Consignees/Reporting Officer and Quantity
+/S.N
+/Consignee
+Reporting/Officer
+/Address
+/Quantity
+/Delivery
+Days
+Consignee Officer
+431004,NIELIT Aurangabad
+CEDTI Complex
+Dr. BAM
+University Campus
+30
+WOL3D Bambulab P1S 3D Printing Print Fast Build Volume 256 X 256 X 256mm
+/Minimum 50% and 20% Local
+Content required for qualifying as Class 1 and Class 2 Local Supplier respectively)
+/Technical Specifications
+Specification Document
+View File
+BOQ Detail Document
+View File
+Advisory-Please refer attached BOQ document for detailed consignee list and delivery period.
+/Consignees/Reporting Officer and Quantity
+/S.N
+/Consignee
+Reporting/Officer
+/Address
+/Quantity
+/Delivery
+Days
+Consignee Officer
+431004,NIELIT Aurangabad
+CEDTI Complex
+Dr. BAM
+University Campus
+30
+3D Printer Filament Material PTEG 1 Point 75 MM
+/Minimum 50% and 20% Local
+Content required for qualifying as Class 1 and Class 2 Local Supplier respectively)
+/Technical Specifications
+Specification Document
+View File
+14 / 22
+BOQ Detail Document
+View File
+Advisory-Please refer attached BOQ document for detailed consignee list and delivery period.
+/Consignees/Reporting Officer and Quantity
+/S.N
+/Consignee
+Reporting/Officer
+/Address
+/Quantity
+/Delivery
+Days
+Consignee Officer
+431004,NIELIT Aurangabad
+CEDTI Complex
+Dr. BAM
+University Campus
+30
+3D Printer Filament Material PLA 1 Point 75 MM
+/Minimum 50% and 20% Local
+Content required for qualifying as Class 1 and Class 2 Local Supplier respectively)
+/Technical Specifications
+Specification Document
+View File
+BOQ Detail Document
+View File
+Advisory-Please refer attached BOQ document for detailed consignee list and delivery period.
+/Consignees/Reporting Officer and Quantity
+/S.N
+/Consignee
+Reporting/Officer
+/Address
+/Quantity
+/Delivery
+Days
+Consignee Officer
+431004,NIELIT Aurangabad
+CEDTI Complex
+Dr. BAM
+University Campus
+30
+3D Printer Filament Material LW PLA 1 Point 75 MM
+/Minimum 50% and 20% Local
+Content required for qualifying as Class 1 and Class 2 Local Supplier respectively)
+/Technical Specifications
+15 / 22
+Specification Document
+View File
+BOQ Detail Document
+View File
+Advisory-Please refer attached BOQ document for detailed consignee list and delivery period.
+/Consignees/Reporting Officer and Quantity
+/S.N
+/Consignee
+Reporting/Officer
+/Address
+/Quantity
+/Delivery
+Days
+Consignee Officer
+431004,NIELIT Aurangabad
+CEDTI Complex
+Dr. BAM
+University Campus
+30
+Arducam IMX519 Autofocus B0371
+/Minimum 50% and 20% Local
+Content required for qualifying as Class 1 and Class 2 Local Supplier respectively)
+/Technical Specifications
+Specification Document
+View File
+BOQ Detail Document
+View File
+Advisory-Please refer attached BOQ document for detailed consignee list and delivery period.
+/Consignees/Reporting Officer and Quantity
+/S.N
+/Consignee
+Reporting/Officer
+/Address
+/Quantity
+/Delivery
+Days
+Consignee Officer
+431004,NIELIT Aurangabad
+CEDTI Complex
+Dr. BAM
+University Campus
+30
+Raspberry Pi Zero 2 W SC0510
+/Minimum 50% and 20% Local
+Content required for qualifying as Class 1 and Class 2 Local Supplier respectively)
+/Technical Specifications
+16 / 22
+Specification Document
+View File
+BOQ Detail Document
+View File
+Advisory-Please refer attached BOQ document for detailed consignee list and delivery period.
+/Consignees/Reporting Officer and Quantity
+/S.N
+/Consignee
+Reporting/Officer
+/Address
+/Quantity
+/Delivery
+Days
+Consignee Officer
+431004,NIELIT Aurangabad
+CEDTI Complex
+Dr. BAM
+University Campus
+30
+SIYI HM30 Full HD Digital Transmission System
+/Minimum 50% and 20% Local
+Content required for qualifying as Class 1 and Class 2 Local Supplier respectively)
+/Technical Specifications
+Specification Document
+View File
+BOQ Detail Document
+View File
+Advisory-Please refer attached BOQ document for detailed consignee list and delivery period.
+/Consignees/Reporting Officer and Quantity
+/S.N
+/Consignee
+Reporting/Officer
+/Address
+/Quantity
+/Delivery
+Days
+Consignee Officer
+431004,NIELIT Aurangabad
+CEDTI Complex
+Dr. BAM
+University Campus
+30
+Raspberry Pi 5
+/Minimum 50% and 20% Local
+Content required for qualifying as Class 1 and Class 2 Local Supplier respectively)
+17 / 22
+/Technical Specifications
+Specification Document
+View File
+BOQ Detail Document
+View File
+Advisory-Please refer attached BOQ document for detailed consignee list and delivery period.
+/Consignees/Reporting Officer and Quantity
+/S.N
+/Consignee
+Reporting/Officer
+/Address
+/Quantity
+/Delivery
+Days
+Consignee Officer
+431004,NIELIT Aurangabad
+CEDTI Complex
+Dr. BAM
+University Campus
+10
+30
+Memory Card
+/Minimum 50% and 20% Local
+Content required for qualifying as Class 1 and Class 2 Local Supplier respectively)
+/Technical Specifications
+Specification Document
+View File
+BOQ Detail Document
+View File
+Advisory-Please refer attached BOQ document for detailed consignee list and delivery period.
+/Consignees/Reporting Officer and Quantity
+/S.N
+/Consignee
+Reporting/Officer
+/Address
+/Quantity
+/Delivery
+Days
+Consignee Officer
+431004,NIELIT Aurangabad
+CEDTI Complex
+Dr. BAM
+University Campus
+15
+30
+18 / 22
+/Buyer Added Bid Specific Terms and Conditions
+Generic
+OPTION CLAUSE: The Purchaser reserves the right to increase or decrease the quantity to be ordered up
+to 25 percent of bid quantity at the time of placement of contract. The purchaser also reserves the right to
+increase the ordered quantity up to 25% of the contracted quantity during the currency of the contract at
+the contracted rates. The delivery period of quantity shall commence from the last date of original
+delivery order and in cases where option clause is exercised during the extended delivery period the
+additional time shall commence from the last date of extended delivery period. The additional delivery
+time shall be (Increased quantity  Original quantity)  Original delivery period (in days), subject to
+minimum of 30 days. If the original delivery period is less than 30 days, the additional time equals the
+original delivery period. The Purchaser may extend this calculated delivery duration up to the original
+delivery period while exercising the option clause. Bidders must comply with these terms.
+Generic
+Actual delivery (and Installation & Commissioning (if covered in scope of supply)) is to be done at
+following address
+NIELIT Chhatrapati Sambhajiangar
+Dr. BAMU Campus
+CEDTI Complex
+Chhatrapati Sambhjinagar
+Maharashtra
+Generic
+Bidders shall quote only those products (Part of Service delivery) in the bid which are not obsolete in the
+market and has at least 3 years residual market life i.e. the offered product shall not be declared end-of-
+life by the OEM before this period.
+Generic
+Bidders are advised to check applicable GST on their own before quoting. Buyer will not take any
+responsibility in this regards. GST reimbursement will be as per actuals or as per applicable rates
+(whichever is lower), subject to the maximum of quoted GST %.
+Generic
+Data Sheet of the product(s) offered in the bid, are to be uploaded along with the bid documents. Buyers
+can match and verify the Data Sheet with the product specifications offered. In case of any unexplained
+mismatch of technical parameters, the bid is liable for rejection.
+Generic
+End User Certificate:
+Wherever Bidders are insisting for End User Certificate from the Buyer, same
+shall
+be provided in Buyers standard format only.
+Generic
+Experience Criteria: The Bidder or its OEM {themselves or through reseller(s)} should have regularly,
+manufactured and supplied same or similar Category Products to any Central / State Govt Organization /
+PSU for 3 years before the bid opening date. Copies of relevant contracts to be submitted along with bid
+in support of having supplied some quantity during each of the year. In case of bunch bids, the primary
+product having highest value should meet this criterion.
+Generic
+Installation, Commissioning, Testing, Configuration, Training (if any - which ever is applicable as per scope
+of supply) is to be carried out by OEM / OEM Certified resource or OEM authorised Reseller.
+19 / 22
+Generic
+Manufacturer Authorization:
+Wherever Authorised Distributors/service providers are submitting the
+bid, Authorisation Form /Certificate with OEM/Original Service Provider details such as name, designation,
+address, e-mail Id and Phone No. required to be furnished along with the bid
+10
+Scope of Supply
+Scope of supply (Bid price to include all cost components) : Supply Installation Testing Commissioning of
+Goods and Training of operators and providing Statutory Clearances required (if any)
+11
+Turnover
+Bidder Turn Over Criteria: The minimum average annual financial turnover of the bidder during the last
+three years, ending on 31st March of the previous financial year, should be as indicated in the bid
+document. Documentary evidence in the form of certified Audited Balance Sheets of relevant periods or a
+certificate from the Chartered Accountant / Cost Accountant indicating the turnover details for the
+relevant period shall be uploaded with the bid. In case the date of constitution / incorporation of the
+bidder is less than 3 year old, the average turnover in respect of the completed financial years after the
+date of constitution shall be taken into account for this criteria.
+12
+Turnover
+OEM Turn Over Criteria: The minimum average annual financial turnover of the OEM of the offered product
+during the last three years, ending on 31st March of the previous financial year, should be as indicated in
+the bid document. Documentary evidence in the form of certified Audited Balance Sheets of relevant
+periods or a certificate from the Chartered Accountant / Cost Accountant indicating the turnover details for
+the relevant period shall be uploaded with the bid. In case the date of constitution / incorporation of the
+OEM is less than 3 year old, the average turnover in respect of the completed financial years after the
+date of constitution shall be taken into account for this criteria. In case of bunch bids, the OEM of
+CATEGORY RELATED TO primary product having highest bid value should meet this criterion.
+13
+OEM
+IMPORTED PRODUCTS: In case of imported products, OEM or Authorized Seller of OEM should have a
+registered office in India to provide after sales service support in India. The certificate to this effect should
+be submitted.
+14
+Service & Support
+Availability of Service Centres: Bidder/OEM must have a Functional Service Centre in the State of each
+Consignee's Location in case of carry-in warranty. (Not applicable in case of goods having on-site
+warranty).
+If service center is not already there at the time of bidding, successful bidder / OEM shall have
+to establish one within 30 days of award of contract. Payment shall be released only after submission of
+documentary evidence of having Functional Service Centre.
+15
+Service & Support
+Dedicated /toll Free Telephone No. for Service Support : BIDDER/OEM  must have  Dedicated/toll Free
+Telephone No. for Service Support.
+16
+Service & Support
+Escalation Matrix For Service Support : Bidder/OEM must provide  Escalation Matrix of Telephone Numbers
+for Service Support.
+17
+Certificates
+Bidder's offer is liable to be rejected if they don't upload any of the certificates / documents sought in the
+Bid document, ATC and Corrigendum if any.
+18
+Warranty
+20 / 22
+Warranty period of the supplied products shall be 2 years from the date of final acceptance of goods
+or
+after completion of installation, commissioning & testing of goods (if included in the scope of supply), at
+consignee location. OEM Warranty certificates must be submitted by Successful Bidder at the time of
+delivery of Goods.
+The seller should guarantee the rectification of goods in case of any break down during
+the guarantee period. Seller should have well established Installation, Commissioning, Training,
+Troubleshooting and Maintenance Service group in INDIA for attending the after sales service. Details of
+Service Centres near consignee destinations are to be uploaded along with the bid.
+19
+Buyer Added Bid Specific ATC
+Buyer uploaded ATC document
+Click here to view the file
+/Disclaimer
+The Additional Terms and Conditions (ATC) have been incorporated by the Buyer after approval of their
+Competent Authority. The Buyer ,is solely responsible for the impact of these clauses on the bidding process, its
+outcome, and consequences thereof including any restriction arising in the bidding process due to these ATCs
+and including the modification of technical specifications and / or terms and conditions governing the bid.All
+representations / grievances pertaining to the ATC clauses shall be raised with the buyer organization directly
+and not with GeM.If any of the clause(s) is/are incorporated by the Buyer regarding the following, the bid &
+resultant contract shall be treated as null & void. Further, GeM reserves the right, at its sole discretion, to cancel
+the bid forthwith, without issuance of any prior notice or intimation :-
+Publishing Custom / BOQ bids for items for which regular GeM categories are available (unless such
+Custom / BOQ item is bunched with the major regular product Category Item).
+Mandating procurement of / from specific Brand / Make / Model / Manufacturer / Dealer except in case of
+Single Bid / Proprietary Article Certificate (PAC) Buying.
+Inclusion of disqualification criteria related to suspension of seller / service provider, where such
+suspension period has already expired.
+Mandating submission of documents (other than EMD and signed Integrity Pact - which can be submitted
+within 5 days of bid opening) in physical form as a pre-requisite to qualify bidders.
+Publishing bids on GeM for procurement of works.
+Procurement of Goods by creating a Service bid on GeM & vice-versa.
+Seeking sample with bid or approval of samples during bid evaluation process. However, trial / sample, as
+the case may be, shall be permitted in cases where trial / sample are allowed as per approved and
+published procurement policy of the Buyers controlling
+Ministry / Department / State / Public Sector
+Enterprises Headquarters. If there is any violation of trial / sample clause with regard to approved policy
+of the Buyers Ministry / Department / State / Public Sector Enterprises Headquarters, then this is to be
+determined and redressed by the concerned Buyer Organisation only.
+Seeking experience from specific organization / department / institute only or from foreign / export
+experience.
+Creating bid for items from incorrect categories.
+10
+Reference of conditions published on any external site or reference to external documents/clauses.
+11
+Asking for any Tender fee / Bid Participation fee, as the case may be.
+12
+Buyer added ATC Clauses which are in contravention of clauses defined in bid detail section, including
+specifications, EMD Detail, ePBG Detail and MII and MSE Purchase Preference sections of the bid, unless
+otherwise allowed by the applicable GeM GTC.
+13
+Any ATC clause in contravention with GeM GTC Clause 4 (xiii) (h) will be invalid. In case of multiple L1
+bidders against a service bid, the buyer shall place the Contract by selection of a bidder amongst the L-1
+bidders through a Random Algorithm executed by GeM system.
+14
+In a category based bid, adding additional items, through buyer added, additional scope of work/
+additional terms and conditions/or any other document. If buyer needs more items along with the main
+item, the same must be added through bunching category based items or by bunching custom catalogues
+or bunching a BoQ with the main category based item, the same must not be done through ATC or Scope
+of Work.
+Further, if any seller has any objection/grievance against these additional clauses or otherwise on any aspect of
+this bid, they can raise their representation against the same by using the Representation window provided in
+21 / 22
+the bid details field in Seller dashboard after logging in as a seller. Buyer is duty bound to reply to all such
+representations and would not be allowed to open bids if he fails to reply to such representations.
+All GeM Sellers/Service Providers shall ensure full compliance with all applicable labour laws,
+including the provisions, rules, schemes and guidelines under the four Labour Codes i.e. the Code
+on Wages, 2019; the Industrial Relations Code, 2020; the Occupational Safety, Health and Working
+Conditions Code, 2020; and the Code on Social Security, 2020 as and when notified and brought into
+force by the Government of India.
+For all provisions of the Labour Codes that are pending operationalisation through rules, schemes or
+notifications, the corresponding provisions of the pre-existing labour enactments (such as The
+Minimum Wages Act, 1948, The Payment of Wages Act, 1936, The Payment of Bonus Act, 1965, The
+Equal Remuneration Act, 1976, The Payment of Gratuity Act, 1972, etc. and relevant State Rules)
+shall continue to remain applicable.
+The Seller/ Service Providers shall, therefore, be responsible for ensuring compliance under:
+All notified and enforceable provisions of the new Labour Codes as mentioned hereinabove;
+and
+All operative provisions of the erstwhile Labour Laws until their complete substitution.
+All obligations relating to wages, social security, safety, working conditions, industrial relations etc.
+and any other statutory requirements shall be strictly met by the Seller/ Service Provider. Any non-
+compliance shall constitute a breach of the contract and shall entitle the Buyer to take appropriate
+action in accordance with the contract and applicable law.
+This Bid is governed by the General Terms and Conditions, conditions stipulated in Bid and Service
+Level Agreement specific to the Service, as the case may be, as provided in the Marketplace.
+However, in case of Service, if any condition specified in General Terms and Conditions is
+contradicted by the conditions stipulated in Service Level Agreement specific to said Service, then it
+will over-ride the conditions in the General Terms and Conditions.
+/This Bid is also governed by the General Terms and Conditions
+26
+/In terms
+of GeM GTC clause 26 regarding Restrictions on procurement from a bidder of a country which shares a land border with India, any bidder from a country which shares a
+land border with India will be eligible to bid in this tender only if the bidder is registered with the Competent Authority. While participating in bid, Bidder has to undertake
+compliance of this and any false declaration and non-compliance of this would be a ground for immediate termination of the contract and further legal action in
+accordance with the laws.
+/Thank You---
+22 / 22

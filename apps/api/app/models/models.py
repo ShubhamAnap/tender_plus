@@ -164,6 +164,7 @@ class Tender(CommonMixin, Base):
     )
     fetched_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     last_verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    result_checked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))  # last look at the portal's result page
 
     portal: Mapped[SourcePortal] = relationship(lazy="joined")
     buyer: Mapped[Organisation | None] = relationship(lazy="joined")

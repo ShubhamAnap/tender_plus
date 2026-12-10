@@ -50,3 +50,41 @@ def deadline_reminders() -> int:
             sent += 1
         db.commit()
     return sent
+
+
+# ---------------------------------------------------------------- crawls (Phase 1: GeM)
+
+
+@celery_app.task(name="crawl.portal", soft_time_limit=3 * 3600, time_limit=3 * 3600 + 120)
+def crawl_portal(portal_id: str, run_id: str | None = None) -> dict[str, object]:
+    """Run one portal's fetcher now (Sources → Run now, or the schedule)."""
+    import uuid as _uuid
+
+    from app.services import crawl_gem
+
+    with SessionLocal() as db:
+        cr = crawl_gem.run(db, _uuid.UUID(portal_id), _uuid.UUID(run_id) if run_id else None)
+        return {"status": cr.status, "new": cr.items_new, "updated": cr.items_updated, "errors": cr.errors}
+
+
+@celery_app.task(name="crawl.scheduled")
+def crawl_scheduled(family: str = "gem") -> list[str]:
+    """Beat entry: queue a crawl for every enabled portal of a family that is not already running."""
+    from app.models import CrawlRun, SourcePortal
+    from app.services.ingest import ensure_portals
+
+    queued: list[str] = []
+    now = datetime.now(IST)
+    with SessionLocal() as db:
+        ensure_portals(db)
+        db.commit()
+        for p in db.scalars(select(SourcePortal).where(SourcePortal.family == family, SourcePortal.enabled.is_(True))):
+            busy = db.scalar(select(CrawlRun.id).where(CrawlRun.portal_id == p.id, CrawlRun.status.in_(["queued", "running"]), CrawlRun.started_at > now - timedelta(hours=3)))
+            if busy:
+                continue
+            cr = CrawlRun(org_id=p.org_id, portal_id=p.id, started_at=now, status="queued", log=f"{now:%H:%M:%S} Scheduled run", is_demo=False)
+            db.add(cr)
+            db.commit()
+            crawl_portal.delay(str(p.id), str(cr.id))
+            queued.append(p.code)
+    return queued

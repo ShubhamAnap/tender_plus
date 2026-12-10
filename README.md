@@ -75,6 +75,22 @@ $env:E2E_REUSE = "1"; pnpm --filter web e2e
 The API test suite migrates and seeds its own `tenderpulse_test` database, so it never touches your dev data.
 The Mailpit-dependent tests (share by e-mail, alert test e-mail) are skipped if Mailpit is not running.
 
+## Live tenders: GeM (Phase 1)
+
+The worker fetches **GeM** (bidplus.gem.gov.in) every 2 hours, and on **Sources → GeM → Run now**:
+
+1. Searches GeM's public bid list once per keyword in **Settings → Keyword dictionary** and keeps only bids that
+   match it (so edit the dictionary to change what is collected; negative keywords push bids down).
+2. Reads each new bid's PDF for EMD, estimated value, turnover/experience, MSE/startup relaxation and the delivery state.
+3. After the closing date, reads the public result page and saves every bidder with rank and price (L1, L2, …).
+4. Closed/changed tenders are updated; a changed deadline/value/EMD becomes a corrigendum and the owner of a
+   tracked tender is notified. Alert profiles then e-mail new matches (instant, or digests at 09:00 and 17:00 IST).
+
+GeM shows a JavaScript browser check, so the worker uses a normal headless Chromium (only the worker image ships it).
+It never solves CAPTCHAs or logs in, and stays at ≤1 request/second. Each run's log is under **Sources → Run history**.
+Run one by hand (from `apps/api`): `python -m app.scrapers.run gem` (add `--pages 3 --details 10` for a quick test;
+locally run `python -m playwright install chromium` once).
+
 ## Alert channels
 
 E-mail and in-app alerts are the core channels. **WhatsApp is optional and never blocks anything**:
@@ -150,6 +166,7 @@ It then receives `refresh_token` in the JSON body instead of a browser cookie, a
 ```powershell
 python -m seed.wipe_demo                 # (apps/api) remove all DEMO rows
 python -m seed.create_admin <email> <name> <password>   # (apps/api) create or reset a real admin
+python -m app.scrapers.run gem           # (apps/api) fetch GeM now (tenders, bid PDFs, results)
 pnpm gen:api                             # regenerate packages/api-client types from the running API
 docker compose down                      # stop local services (add -v to delete data volumes)
 ```
