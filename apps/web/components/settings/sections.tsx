@@ -4,7 +4,7 @@ import type { AuditOut, Page, SettingOut, UserOut } from "@tenderpulse/api-clien
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CheckCircle2, ChevronRight, Copy, KeyRound, Lock, Mail, Plus, RefreshCw, Send, Trash2, Unplug, X } from "lucide-react";
 import { useTheme } from "next-themes";
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Label, NativeSelect } from "@/components/ui/input";
@@ -58,16 +58,46 @@ function Section({ title, description, children, footer }: { title: string; desc
   );
 }
 
+/** Splits "a, b; c" or pasted lines into separate trimmed terms. */
+function splitTerms(text: string): string[] {
+  return text.split(/[,;\n\r\t]+/).map((t) => t.trim()).filter(Boolean);
+}
+
+/** Adds new terms, skipping ones already present (case-insensitive). */
+function mergeTerms(values: string[], add: string[]): string[] {
+  const seen = new Set(values.map((x) => x.toLowerCase()));
+  const out = [...values];
+  for (const t of add) {
+    if (!seen.has(t.toLowerCase())) {
+      seen.add(t.toLowerCase());
+      out.push(t);
+    }
+  }
+  return out;
+}
+
 function ListEditor({ values, onChange, placeholder, label }: { values: string[]; onChange: (v: string[]) => void; placeholder: string; label: string }) {
   const [v, setV] = useState("");
+  const [note, setNote] = useState("");
+  const hintId = useId();
+  const add = (text: string) => {
+    const terms = splitTerms(text);
+    if (!terms.length) return;
+    const next = mergeTerms(values, terms);
+    const added = next.length - values.length;
+    const skipped = terms.length - added;
+    setNote(terms.length > 1 || skipped ? `Added ${added}${skipped ? `, skipped ${skipped} already in the list` : ""}.` : "");
+    if (added) onChange(next);
+    setV("");
+  };
   return (
     <div>
       <Label>{label}</Label>
       <div className="flex flex-wrap gap-1.5">
         {values.map((x) => (
-          <Badge key={x} tone="neutral" className="gap-1">
-            {x}
-            <button type="button" aria-label={`Remove ${x}`} onClick={() => onChange(values.filter((y) => y !== x))}>
+          <Badge key={x} tone="neutral" className="h-auto max-w-full gap-1 whitespace-normal break-words py-0.5 text-left">
+            <span className="min-w-0">{x}</span>
+            <button type="button" className="shrink-0" aria-label={`Remove ${x}`} onClick={() => onChange(values.filter((y) => y !== x))}>
               <X className="size-3" />
             </button>
           </Badge>
@@ -78,27 +108,50 @@ function ListEditor({ values, onChange, placeholder, label }: { values: string[]
           value={v}
           placeholder={placeholder}
           aria-label={`Add to ${label}`}
+          aria-describedby={hintId}
           onChange={(e) => setV(e.target.value)}
+          onPaste={(e) => {
+            const text = e.clipboardData.getData("text");
+            if (/[,;\n\t]/.test(text)) {
+              e.preventDefault();
+              add(v + text);
+            }
+          }}
           onKeyDown={(e) => {
             if (e.key === "Enter") {
               e.preventDefault();
-              if (v.trim() && !values.includes(v.trim())) onChange([...values, v.trim()]);
-              setV("");
+              add(v);
             }
           }}
         />
-        <Button
-          type="button"
-          variant="secondary"
-          onClick={() => {
-            if (v.trim() && !values.includes(v.trim())) onChange([...values, v.trim()]);
-            setV("");
-          }}
-        >
+        <Button type="button" variant="secondary" onClick={() => add(v)}>
           Add
         </Button>
       </div>
+      <p id={hintId} className="mt-1 text-xs text-muted-foreground" aria-live="polite">
+        {note || "Add several at once by separating them with commas, or paste a list."}
+      </p>
     </div>
+  );
+}
+
+/** Synonyms box: keeps the typed text (so commas and spaces aren't eaten) and stores the parsed list. */
+function SynonymsInput({ value, onChange, label }: { value: string[]; onChange: (v: string[]) => void; label: string }) {
+  const [text, setText] = useState(value.join(", "));
+  useEffect(() => {
+    if (splitTerms(text).join("|") !== value.join("|")) setText(value.join(", "));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [value]);
+  return (
+    <Input
+      aria-label={label}
+      value={text}
+      onChange={(e) => {
+        setText(e.target.value);
+        onChange(mergeTerms([], splitTerms(e.target.value)));
+      }}
+      onBlur={() => setText(value.join(", "))}
+    />
   );
 }
 
@@ -455,7 +508,11 @@ export function KeywordsSection({ canWrite }: { canWrite: boolean }) {
   const { q, value, save } = useSetting<Dictionary>("keywords");
   const [d, setD] = useState<Dictionary | null>(null);
   useEffect(() => {
-    if (value) setD(structuredClone(value));
+    if (value) {
+      const v = structuredClone(value);
+      v.negative = mergeTerms([], v.negative.flatMap(splitTerms)); // older saves may hold "a, b, c" as one term
+      setD(v);
+    }
   }, [value]);
   if (q.isError) return <ErrorState error={q.error} onRetry={() => q.refetch()} />;
   if (!d) return <Skeleton className="h-64" />;
@@ -484,11 +541,7 @@ export function KeywordsSection({ canWrite }: { canWrite: boolean }) {
                     <Input aria-label={`Term ${i + 1}`} value={p.term} onChange={(e) => setD({ ...d, products: d.products.map((x, j) => (j === i ? { ...x, term: e.target.value } : x)) })} />
                   </td>
                   <td className="py-1.5 pr-2">
-                    <Input
-                      aria-label={`Synonyms for ${p.term}`}
-                      value={p.synonyms.join(", ")}
-                      onChange={(e) => setD({ ...d, products: d.products.map((x, j) => (j === i ? { ...x, synonyms: e.target.value.split(",").map((s) => s.trim()).filter(Boolean) } : x)) })}
-                    />
+                    <SynonymsInput label={`Synonyms for ${p.term}`} value={p.synonyms} onChange={(v) => setD({ ...d, products: d.products.map((x, j) => (j === i ? { ...x, synonyms: v } : x)) })} />
                   </td>
                   <td className="py-1.5 pr-2">
                     <Input aria-label={`Weight for ${p.term}`} type="number" min={0} max={50} value={p.weight} onChange={(e) => setD({ ...d, products: d.products.map((x, j) => (j === i ? { ...x, weight: Number(e.target.value) } : x)) })} />
