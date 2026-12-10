@@ -99,7 +99,10 @@ def run_now(source_id: uuid.UUID, user: Manager, db: DB, request: Request) -> Cr
             celery_app.send_task("crawl.portal", args=[str(s.id), str(run.id)])
         except Exception as exc:  # noqa: BLE001 - Redis/worker down: say so instead of a silent queue
             run.status, run.finished_at = "failed", datetime.now(IST)
-            run.log += f"\nCould not reach the background worker ({exc.__class__.__name__}). Is the worker container running?"
+            run.log += (
+                f"\nCould not queue the job: {exc.__class__.__name__}: {str(exc)[:200]}"
+                "\nCheck in Coolify that the tenderpulse-redis and worker containers are running (Redeploy starts them)."
+            )
             db.commit()
         db.refresh(run)
         return run

@@ -106,7 +106,7 @@ Coolify-managed **PostgreSQL** database. The app has four containers:
 - `web`: Next.js, the only public container.
 - `api`: FastAPI. It runs the database migrations when it starts.
 - `worker`: scheduled alert e-mails and deadline reminders.
-- `redis`: the internal job queue for `worker`.
+- `tenderpulse-redis`: the internal job queue for `worker` (unique name so no other project's Redis on Coolify's shared network can answer).
 
 The browser and the mobile app both reach the API at `https://<your-domain>/api`, so there is one domain, one API and one database.
 
@@ -180,5 +180,5 @@ packages/       api-client (generated TS types), ui-tokens (design tokens), conf
 scrapers/       portals.yaml (spiders come in Phase 1+)
 infra/          docker init scripts (local Postgres)
 docker-compose.yml       local dev services (Postgres, Redis, Mailpit)
-docker-compose.prod.yml  production stack for Coolify (web, api, worker, redis)
+docker-compose.prod.yml  production stack for Coolify (web, api, worker, tenderpulse-redis)
 ```
