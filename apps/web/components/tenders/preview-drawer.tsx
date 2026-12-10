@@ -66,7 +66,7 @@ export function PreviewDrawer({ id, onOpenChange }: { id: string | null; onOpenC
       ) : (
         <div className="flex flex-col gap-5">
           <div className="flex flex-wrap items-center gap-2">
-            <RelevanceBadge score={t.relevance_score} />
+            <RelevanceBadge score={t.relevance_score} aiRelevant={t.ai_relevant} aiReason={t.ai_reason} />
             <StatusBadge status={t.status} />
             <PortalChip name={t.portal.name} family={t.portal.family} />
             <Badge tone="outline">{TENDER_TYPE_LABELS[t.tender_type] ?? t.tender_type}</Badge>

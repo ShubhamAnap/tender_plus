@@ -145,6 +145,8 @@ def tender_conditions(
         c.append(Tender.published_at < _end(f.published_to))
     if f.relevance_min is not None:
         c.append(Tender.relevance_score >= f.relevance_min)
+    if f.hide_not_relevant:
+        c.append(Tender.ai_relevant.is_not(False))
     if f.min_days_to_deadline is not None:
         c.append(Tender.bid_end_at >= now + timedelta(days=f.min_days_to_deadline))
     if f.tracked is not None:
@@ -229,6 +231,8 @@ def row_to_item(row: Any) -> TenderListItem:
         bid_end_at=t.bid_end_at,
         status=t.status,
         relevance_score=t.relevance_score,
+        ai_relevant=t.ai_relevant,
+        ai_reason=t.ai_reason,
         corrigenda_count=row.corr or 0,
         docs_count=row.docs or 0,
         results_count=row.res or 0,
@@ -281,6 +285,7 @@ def profile_to_filters(p: KeywordProfile | Any) -> TenderFilters:
         max_value=float(p.max_value) if p.max_value is not None else None,
         max_emd=float(p.max_emd) if p.max_emd is not None else None,
         min_days_to_deadline=p.min_days_to_deadline,
+        hide_not_relevant=True,  # alerts never send tenders the AI check (or a user) marked not relevant
     )
 
 

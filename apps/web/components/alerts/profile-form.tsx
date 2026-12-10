@@ -183,7 +183,7 @@ function Preview({ p }: { p: ProfileCreate }) {
         <ul className={cn("flex flex-col divide-y divide-border", q.isFetching && "opacity-60")}>
           {q.data?.sample.map((t) => (
             <li key={t.id} className="flex items-start gap-2 py-2">
-              <RelevanceBadge score={t.relevance_score} />
+              <RelevanceBadge score={t.relevance_score} aiRelevant={t.ai_relevant} aiReason={t.ai_reason} />
               <div className="min-w-0 flex-1">
                 <Link href={`/tenders/${t.id}`} target="_blank" className="line-clamp-2 text-sm font-medium hover:underline">
                   <Highlight text={t.title} words={p.include_keywords} />

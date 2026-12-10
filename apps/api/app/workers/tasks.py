@@ -141,3 +141,12 @@ def ai_extract_pending() -> dict[str, int]:
 
     with SessionLocal() as db:
         return ai_extract.extract_pending(db)
+
+
+@celery_app.task(name="ai.relevance_pending", soft_time_limit=900, time_limit=960)
+def ai_relevance_pending() -> dict[str, int]:
+    """Beat: AI second opinion on newly stored keyword matches (needs a key; respects the monthly budget)."""
+    from app.services import relevance_ai
+
+    with SessionLocal() as db:
+        return relevance_ai.check_pending(db)

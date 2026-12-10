@@ -38,14 +38,36 @@ export function DeadlineChip({ iso, status, className }: { iso: string | null | 
   );
 }
 
-export function RelevanceBadge({ score, className }: { score: number; className?: string }) {
-  const tone = score >= 70 ? "bg-primary text-primary-foreground" : score >= 40 ? "bg-primary-soft text-primary-text" : "bg-muted text-muted-foreground";
+export function RelevanceBadge({
+  score,
+  aiRelevant,
+  aiReason,
+  className,
+}: {
+  score: number;
+  aiRelevant?: boolean | null;
+  aiReason?: string | null;
+  className?: string;
+}) {
+  const rejected = aiRelevant === false;
+  const tone = rejected
+    ? "bg-muted text-muted-foreground line-through"
+    : score >= 70
+      ? "bg-primary text-primary-foreground"
+      : score >= 40
+        ? "bg-primary-soft text-primary-text"
+        : "bg-muted text-muted-foreground";
+  const byUser = aiReason?.startsWith("Marked by");
+  const tip =
+    aiRelevant === null || aiRelevant === undefined
+      ? `Relevance ${score}/100 (keyword dictionary)`
+      : `Relevance ${score}/100 · ${byUser ? "" : "AI check: "}${rejected ? "not relevant" : "relevant"}${aiReason ? ` — ${aiReason}` : ""}${rejected ? " · left out of alerts" : ""}`;
   return (
-    <Tooltip content={`Relevance ${score}/100 (keyword dictionary)`}>
+    <Tooltip content={tip}>
       <span
         tabIndex={0}
         className={cn("num inline-flex h-6 min-w-8 items-center justify-center rounded-md px-1 text-xs font-semibold", tone, className)}
-        aria-label={`Relevance ${score} of 100`}
+        aria-label={`Relevance ${score} of 100${rejected ? ", marked not relevant" : ""}`}
       >
         {score}
       </span>

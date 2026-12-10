@@ -9,6 +9,7 @@ from typing import Annotated, Any
 
 from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, Query, Request, UploadFile
 from fastapi.responses import Response
+from pydantic import BaseModel
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import selectinload
 
@@ -90,6 +91,7 @@ def tender_filters(
     published_from: date | None = None,
     published_to: date | None = None,
     relevance_min: int | None = None,
+    hide_not_relevant: bool | None = None,
     tracked: bool | None = None,
     has_corrigendum: bool | None = None,
     has_results: bool | None = None,
@@ -121,6 +123,7 @@ def tender_filters(
         published_from=published_from,
         published_to=published_to,
         relevance_min=relevance_min,
+        hide_not_relevant=hide_not_relevant,
         tracked=tracked,
         has_corrigendum=has_corrigendum,
         has_results=has_results,
@@ -326,6 +329,28 @@ def extract(tender_id: uuid.UUID, user: Editor, db: DB, request: Request, force:
     db.commit()
     db.refresh(ef)
     return ef
+
+
+class RelevanceIn(BaseModel):
+    relevant: bool | None  # None = clear the verdict (the AI may check it again)
+
+
+@router.post("/{tender_id}/relevance", response_model=TenderListItem)
+def set_relevance(tender_id: uuid.UUID, body: RelevanceIn, user: Editor, db: DB, request: Request) -> TenderListItem:
+    """A user's verdict: relevant / not relevant for us. Not-relevant tenders are left out of alerts; the AI never overrides it."""
+    from app.services import relevance_ai
+    from app.services.relevance import combined_score
+
+    t = _get_tender(db, tender_id, user.org_id)
+    old = t.ai_relevant
+    if body.relevant is None:
+        t.ai_relevant = t.ai_score = t.ai_reason = t.ai_checked_at = None
+        t.relevance_score = t.keyword_score if t.keyword_score is not None else combined_score(t.relevance_score, None, None)
+    else:
+        relevance_ai.set_by_user(db, t, body.relevant, user.name)
+    audit(db, user, "tender.relevance", "tender", t.id, {"old": old, "new": body.relevant}, request)
+    db.commit()
+    return items_for_ids(db, [t.id], user.id)[t.id]
 
 
 @router.get("/{tender_id}/eligibility", response_model=EligibilityOut)

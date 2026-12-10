@@ -200,9 +200,10 @@ def build_messages(tender: Tender, pages: list[PageRef]) -> list[dict[str, str]]
 # ------------------------------------------------------------------ calling the model
 
 
-def call_openai(cfg: AiConfig, messages: list[dict[str, str]], client: httpx.Client | None = None) -> tuple[dict[str, Any], int, int]:
+def call_openai(cfg: AiConfig, messages: list[dict[str, str]], client: httpx.Client | None = None,
+                schema: dict[str, Any] | None = None, name: str = "tender_terms") -> tuple[dict[str, Any], int, int]:
     body = {"model": cfg.model, "messages": messages,
-            "response_format": {"type": "json_schema", "json_schema": {"name": "tender_terms", "strict": True, "schema": SCHEMA}}}
+            "response_format": {"type": "json_schema", "json_schema": {"name": name, "strict": True, "schema": schema or SCHEMA}}}
     own = client is None
     http = client or httpx.Client(timeout=httpx.Timeout(150, connect=15))
     try:
@@ -447,7 +448,8 @@ def pending_query(org_id: uuid.UUID | None = None) -> Any:
     ai_done = select(ExtractedFields.id).where(ExtractedFields.tender_id == Tender.id,
                                                (ExtractedFields.model.like("%openai:%")) | ExtractedFields.verified_at.is_not(None)).exists()
     tried = select(AiCall.id).where(AiCall.tender_id == Tender.id, AiCall.created_at > datetime.now(IST) - timedelta(hours=24)).exists()
-    q = (select(Tender).where(Tender.is_demo.is_(False), Tender.status == "open", Tender.relevance_score > 0, has_text, ~ai_done, ~tried)
+    q = (select(Tender).where(Tender.is_demo.is_(False), Tender.status == "open", Tender.relevance_score > 0, has_text, ~ai_done, ~tried,
+                              Tender.ai_relevant.is_not(False))
          .order_by(Tender.relevance_score.desc(), Tender.bid_end_at))
     return q.where(Tender.org_id == org_id) if org_id else q
 

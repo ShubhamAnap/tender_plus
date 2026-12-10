@@ -47,7 +47,7 @@ function Kpi({ label, value, hint, icon, href }: { label: string; value: string;
 function TenderMiniRow({ t, words = [] }: { t: TenderListItem; words?: string[] }) {
   return (
     <li className="group flex items-start gap-3 px-4 py-3 hover:bg-muted/60">
-      <RelevanceBadge score={t.relevance_score} />
+      <RelevanceBadge score={t.relevance_score} aiRelevant={t.ai_relevant} aiReason={t.ai_reason} />
       <div className="min-w-0 flex-1">
         <Link href={`/tenders/${t.id}`} className="line-clamp-2 text-sm font-medium hover:text-primary-text hover:underline">
           <Highlight text={t.title} words={words} />

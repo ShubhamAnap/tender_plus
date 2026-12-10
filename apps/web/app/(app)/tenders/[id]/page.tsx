@@ -110,12 +110,14 @@ function TenderDetail() {
       <header className="flex flex-col gap-4 lg:flex-row lg:items-start">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <RelevanceBadge score={t.relevance_score} />
+            <RelevanceBadge score={t.relevance_score} aiRelevant={t.ai_relevant} aiReason={t.ai_reason} />
             <StatusBadge status={t.status} />
             <PortalChip name={t.portal.name} family={t.portal.family} />
             <Badge tone="outline">{TENDER_TYPE_LABELS[t.tender_type] ?? t.tender_type}</Badge>
             {t.tracked_stage && <StageBadge stage={t.tracked_stage} />}
             <DemoBadge show={t.is_demo} />
+            {t.ai_relevant === false && <Badge tone="neutral">Not relevant · left out of alerts</Badge>}
+            {canEdit && <RelevanceMenu id={t.id} value={t.ai_relevant ?? null} byUser={!!t.ai_reason?.startsWith("Marked by")} />}
           </div>
           <h1 className="mt-2 text-xl leading-snug font-semibold tracking-tight md:text-2xl">{t.title}</h1>
           <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
@@ -269,5 +271,39 @@ export default function TenderDetailPage() {
     <Suspense>
       <TenderDetail />
     </Suspense>
+  );
+}
+
+function RelevanceMenu({ id, value, byUser }: { id: string; value: boolean | null; byUser: boolean }) {
+  const qc = useQueryClient();
+  const set = useMutation({
+    mutationFn: (relevant: boolean | null) => api.post(`/tenders/${id}/relevance`, { relevant }),
+    onSuccess: (_r, relevant) => {
+      toast.success(relevant === false ? "Marked not relevant" : relevant ? "Marked relevant" : "Verdict cleared", {
+        description: relevant === false ? "It will be left out of alert e-mails." : undefined,
+      });
+      qc.invalidateQueries({ queryKey: ["tender", id] });
+      qc.invalidateQueries({ queryKey: ["tenders"] });
+    },
+    onError: (e) => toast.error(errMsg(e)),
+  });
+  return (
+    <Menu>
+      <MenuTrigger asChild>
+        <Button variant="ghost" size="sm" className="h-6 px-2 text-xs" loading={set.isPending}>
+          Relevant? <ChevronDown />
+        </Button>
+      </MenuTrigger>
+      <MenuContent align="start">
+        <MenuLabel>Is this tender for us?</MenuLabel>
+        <MenuItem disabled={value === true && byUser} onSelect={() => set.mutate(true)}>
+          Yes, relevant
+        </MenuItem>
+        <MenuItem disabled={value === false && byUser} onSelect={() => set.mutate(false)}>
+          No — leave it out of alerts
+        </MenuItem>
+        {value !== null && <MenuItem onSelect={() => set.mutate(null)}>Clear verdict</MenuItem>}
+      </MenuContent>
+    </Menu>
   );
 }

@@ -972,7 +972,7 @@ export function IntegrationsSection() {
       </Section>
       <Section
         title="AI document reading (OpenAI, paid)"
-        description="Reads EMD, turnover, experience, dates, warranty and payment terms from tender documents, with page references. Used only with a key, and stops for the month when the budget is spent."
+        description="Checks whether new keyword matches are really for you, and reads EMD, turnover, experience, dates, warranty and payment terms from tender documents with page references. Used only with a key, and stops for the month when the budget is spent."
       >
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
           <span className="text-muted-foreground">This month</span>
@@ -990,6 +990,12 @@ export function IntegrationsSection() {
             <NativeSelect id="int-ai-auto" value={v.ai_auto_extract === false ? "no" : "yes"} onChange={(e) => setV({ ...v, ai_auto_extract: e.target.value === "yes" })}>
               <option value="yes">Yes</option>
               <option value="no">No — only when someone clicks “Extract with AI”</option>
+            </NativeSelect>
+          </Field>
+          <Field label="AI relevance check" htmlFor="int-ai-rel" hint="A second opinion on keyword matches; tenders it rejects are left out of alerts (you can override on the tender).">
+            <NativeSelect id="int-ai-rel" value={v.ai_relevance_check === false ? "no" : "yes"} onChange={(e) => setV({ ...v, ai_relevance_check: e.target.value === "yes" })}>
+              <option value="yes">On</option>
+              <option value="no">Off — keywords only</option>
             </NativeSelect>
           </Field>
         </div>

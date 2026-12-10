@@ -42,7 +42,8 @@ DEFAULTS: dict[str, dict[str, Any]] = {
         "openai_api_key": "",  # AI extraction provider chosen for go-live (Phase 2)
         "openai_model": "gpt-4.1-mini",  # any chat model with JSON-schema output; prices below if not in the built-in table
         "ai_monthly_budget_inr": 1000,  # AI stops for the month once this is spent (0 = AI off)
-        "ai_auto_extract": True,  # read relevant open tenders automatically once their documents are read
+        "ai_auto_extract": True,
+        "ai_relevance_check": True,  # AI second opinion on keyword matches; not-relevant ones are left out of alerts  # read relevant open tenders automatically once their documents are read
         "ai_price_in_usd_per_m": None,  # override: USD per 1M input tokens
         "ai_price_out_usd_per_m": None,  # override: USD per 1M output tokens
         "usd_inr": 88,

@@ -281,6 +281,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/tenders/{tender_id}/relevance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set Relevance
+         * @description A user's verdict: relevant / not relevant for us. Not-relevant tenders are left out of alerts; the AI never overrides it.
+         */
+        put: operations["set_relevance_tenders__tender_id__relevance_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/tenders/{tender_id}/eligibility": {
         parameters: {
             query?: never;
@@ -2842,6 +2862,11 @@ export interface components {
             /** Refresh Token */
             refresh_token?: string | null;
         };
+        /** RelevanceIn */
+        RelevanceIn: {
+            /** Relevant */
+            relevant: boolean | null;
+        };
         /** ResetPasswordIn */
         ResetPasswordIn: {
             /** Token */
@@ -3218,6 +3243,10 @@ export interface components {
             status: string;
             /** Relevance Score */
             relevance_score: number;
+            /** Ai Relevant */
+            ai_relevant?: boolean | null;
+            /** Ai Reason */
+            ai_reason?: string | null;
             /**
              * Corrigenda Count
              * @default 0
@@ -3375,6 +3404,10 @@ export interface components {
             status: string;
             /** Relevance Score */
             relevance_score: number;
+            /** Ai Relevant */
+            ai_relevant?: boolean | null;
+            /** Ai Reason */
+            ai_reason?: string | null;
             /**
              * Corrigenda Count
              * @default 0
@@ -4337,6 +4370,7 @@ export interface operations {
                 published_from?: string | null;
                 published_to?: string | null;
                 relevance_min?: number | null;
+                hide_not_relevant?: boolean | null;
                 tracked?: boolean | null;
                 has_corrigendum?: boolean | null;
                 has_results?: boolean | null;
@@ -4423,6 +4457,7 @@ export interface operations {
                 published_from?: string | null;
                 published_to?: string | null;
                 relevance_min?: number | null;
+                hide_not_relevant?: boolean | null;
                 tracked?: boolean | null;
                 has_corrigendum?: boolean | null;
                 has_results?: boolean | null;
@@ -4512,6 +4547,7 @@ export interface operations {
                 published_from?: string | null;
                 published_to?: string | null;
                 relevance_min?: number | null;
+                hide_not_relevant?: boolean | null;
                 tracked?: boolean | null;
                 has_corrigendum?: boolean | null;
                 has_results?: boolean | null;
@@ -4773,6 +4809,68 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ExtractedOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    set_relevance_tenders__tender_id__relevance_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tender_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RelevanceIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TenderListItem"];
                 };
             };
             /** @description Unauthorized */

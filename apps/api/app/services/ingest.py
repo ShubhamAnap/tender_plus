@@ -121,6 +121,11 @@ def upsert_tender(db: Session, portal: SourcePortal, portal_tender_id: str, data
     now = datetime.now(IST)
     t = db.scalar(select(Tender).where(Tender.portal_id == portal.id, Tender.portal_tender_id == portal_tender_id))
     created = t is None
+    if data.get("relevance_score") is not None:  # crawls send the keyword score; an AI verdict, once given, is kept
+        from app.services.relevance import combined_score
+
+        data = {**data, "keyword_score": data["relevance_score"],
+                "relevance_score": combined_score(data["relevance_score"], t.ai_relevant if t else None, t.ai_score if t else None)}
     changes: list[dict[str, str]] = []
     if created:
         t = Tender(org_id=portal.org_id, portal_id=portal.id, portal_tender_id=portal_tender_id, is_demo=False, fetched_at=now)
@@ -143,7 +148,7 @@ def upsert_tender(db: Session, portal: SourcePortal, portal_tender_id: str, data
                 else:
                     changes.append({"field": FIELD_LABELS.get(k, k), "old": _fmt(k, old), "new": _fmt(k, v)})
             setattr(t, k, v)
-    t.content_hash = content_hash({k: v for k, v in data.items() if k not in ("relevance_score",)})
+    t.content_hash = content_hash({k: v for k, v in data.items() if k not in ("relevance_score", "keyword_score")})
     t.last_verified_at = now
     db.flush()
     if changes:

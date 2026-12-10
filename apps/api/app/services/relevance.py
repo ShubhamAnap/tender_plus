@@ -62,6 +62,15 @@ def score_text(title: str, description: str | None, dictionary: dict[str, Any] |
     return max(0, min(100, round(score))), matched
 
 
+def combined_score(keyword: int, ai_relevant: bool | None, ai_score: int | None) -> int:
+    """Keyword score until the AI (or a user) has judged the tender; then the verdict decides."""
+    if ai_relevant is None:
+        return keyword
+    if ai_relevant is False:
+        return min(keyword, 10)
+    return max(0, min(100, round(0.4 * keyword + 0.6 * (ai_score if ai_score is not None else 80))))
+
+
 def matched_keywords(keywords: list[str], title: str, description: str | None = None) -> list[str]:
     text = (title + " " + (description or "")).lower()
     return [k for k in keywords if k and k.lower() in text]

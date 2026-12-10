@@ -206,7 +206,7 @@ export function TenderTable({
                   <TrackButton t={t} />
                 </td>
                 <td className="px-1 py-2.5 align-top">
-                  <RelevanceBadge score={t.relevance_score} />
+                  <RelevanceBadge score={t.relevance_score} aiRelevant={t.ai_relevant} aiReason={t.ai_reason} />
                 </td>
                 <td className="relative px-2 py-2 align-top">
                   <a
@@ -306,7 +306,7 @@ export function TenderCards({ rows, onOpen, selected }: { rows: TenderListItem[]
             onClick={() => onOpen(t)}
           >
             <div className="flex items-start gap-3">
-              <RelevanceBadge score={t.relevance_score} />
+              <RelevanceBadge score={t.relevance_score} aiRelevant={t.ai_relevant} aiReason={t.ai_reason} />
               <div className="min-w-0 flex-1">
                 <p className="line-clamp-2 font-semibold">{t.title}</p>
                 <p className="mt-0.5 truncate text-xs text-muted-foreground">{t.buyer?.name ?? "—"}</p>

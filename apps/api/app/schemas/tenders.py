@@ -60,6 +60,8 @@ class TenderListItem(BaseModel):
     bid_end_at: datetime | None
     status: str
     relevance_score: int
+    ai_relevant: bool | None = None
+    ai_reason: str | None = None
     corrigenda_count: int = 0
     docs_count: int = 0
     results_count: int = 0
@@ -319,6 +321,7 @@ class TenderFilters(BaseModel):
     published_from: date | None = None
     published_to: date | None = None
     relevance_min: int | None = None
+    hide_not_relevant: bool | None = None  # leave out tenders the AI check (or a user) marked not relevant
     tracked: bool | None = None
     has_corrigendum: bool | None = None
     has_results: bool | None = None

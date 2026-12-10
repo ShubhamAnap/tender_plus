@@ -152,7 +152,12 @@ class Tender(CommonMixin, Base):
     source_url: Mapped[str] = mapped_column(String(1000), default="")
     content_hash: Mapped[str | None] = mapped_column(String(64))
     snapshot_key: Mapped[str | None] = mapped_column(String(500))
-    relevance_score: Mapped[int] = mapped_column(Integer, default=0, index=True)
+    relevance_score: Mapped[int] = mapped_column(Integer, default=0, index=True)  # keyword score, combined with ai_score once checked
+    keyword_score: Mapped[int | None] = mapped_column(Integer)  # dictionary score as last computed by a crawl
+    ai_relevant: Mapped[bool | None] = mapped_column(Boolean)  # None = not checked; False = AI (or a user) says not for us
+    ai_score: Mapped[int | None] = mapped_column(Integer)
+    ai_reason: Mapped[str | None] = mapped_column(String(300))
+    ai_checked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     search_vector: Mapped[Any] = mapped_column(
         TSVECTOR,
         Computed(

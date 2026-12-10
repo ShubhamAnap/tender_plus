@@ -30,6 +30,8 @@ celery_app.conf.update(
         # Tender documents: download direct PDF links and read text (OCR for scans) — every 20 minutes, 30 at a time.
         "documents-pending": {"task": "documents.pending", "schedule": crontab(minute="5,25,45")},
         # AI key terms (OpenAI) for relevant open tenders with read documents; needs a key, respects the monthly budget.
+        # AI relevance check of new keyword matches (25 per request, ≤100 per run); before digests go out.
+        "ai-relevance": {"task": "ai.relevance_pending", "schedule": crontab(minute="7,22,37,52")},
         "ai-extract": {"task": "ai.extract_pending", "schedule": crontab(minute="15,45")},
         "crawl-agencies": {"task": "crawl.scheduled", "schedule": crontab(minute=10, hour="9,17"), "args": ("html_list",)},
     },
