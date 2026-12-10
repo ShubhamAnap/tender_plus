@@ -281,6 +281,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/tenders/{tender_id}/eligibility": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Eligibility
+         * @description Pre-qualification criteria matched against the company profile (meet / fail / unsure per criterion).
+         */
+        get: operations["eligibility_tenders__tender_id__eligibility_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/tenders/{tender_id}/extracted": {
         parameters: {
             query?: never;
@@ -1960,6 +1980,39 @@ export interface components {
             /** Log */
             log: string;
         };
+        /** CriterionOut */
+        CriterionOut: {
+            /** Text */
+            text: string;
+            /** Category */
+            category: string;
+            /** Amount */
+            amount?: number | null;
+            /** Years */
+            years?: number | null;
+            /** Count */
+            count?: number | null;
+            /** Item */
+            item?: string | null;
+            /** Page */
+            page?: number | null;
+            /** Document */
+            document?: string | null;
+            /**
+             * Unconfirmed
+             * @default false
+             */
+            unconfirmed: boolean;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "meet" | "fail" | "unsure";
+            /** Reason */
+            reason: string;
+            /** Yours */
+            yours?: string | null;
+        };
         /** DocumentPageOut */
         DocumentPageOut: {
             /** Page No */
@@ -2005,6 +2058,27 @@ export interface components {
             reason: string;
             /** Similarity */
             similarity: number | null;
+        };
+        /** EligibilityOut */
+        EligibilityOut: {
+            /**
+             * Overall
+             * @enum {string}
+             */
+            overall: "eligible" | "not_eligible" | "check" | "unknown";
+            /** Criteria */
+            criteria: components["schemas"]["CriterionOut"][];
+            /** Counts */
+            counts: {
+                [key: string]: number;
+            };
+            /** Profile Gaps */
+            profile_gaps: string[];
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "ai" | "fields" | "none";
         };
         /** ErrorOut */
         ErrorOut: {
@@ -4699,6 +4773,64 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ExtractedOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    eligibility_tenders__tender_id__eligibility_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tender_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EligibilityOut"];
                 };
             };
             /** @description Unauthorized */

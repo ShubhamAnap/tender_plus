@@ -141,3 +141,4 @@ export function createClient(opts: ClientOptions) {
 export type ApiClient = ReturnType<typeof createClient>;
 export type DocumentTextOut = Schemas["DocumentTextOut"];
 export type TenderDocumentOut = Schemas["TenderDocumentOut"];
+export type EligibilityOut = Schemas["EligibilityOut"];

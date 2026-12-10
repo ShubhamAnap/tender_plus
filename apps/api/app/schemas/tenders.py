@@ -330,3 +330,26 @@ class TenderFilters(BaseModel):
     tender_type: list[str] = Field(default_factory=list)
     startup_exempt: bool | None = None
     surety_bond: bool | None = None
+
+
+class CriterionOut(BaseModel):
+    text: str
+    category: str
+    amount: float | None = None
+    years: float | None = None
+    count: int | None = None
+    item: str | None = None
+    page: int | None = None
+    document: str | None = None
+    unconfirmed: bool = False
+    status: Literal["meet", "fail", "unsure"]
+    reason: str
+    yours: str | None = None
+
+
+class EligibilityOut(BaseModel):
+    overall: Literal["eligible", "not_eligible", "check", "unknown"]
+    criteria: list[CriterionOut]
+    counts: dict[str, int]
+    profile_gaps: list[str]
+    source: Literal["ai", "fields", "none"]

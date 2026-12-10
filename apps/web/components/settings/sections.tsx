@@ -420,6 +420,9 @@ type Company = {
   oem_authorisations: string[];
   product_categories: string[];
   past_project_values: number[];
+  net_worth?: number | null;
+  past_orders?: { title: string; buyer: string; value: number; year: number | null }[];
+  registrations?: string[];
 };
 
 export function CompanySection({ canWrite }: { canWrite: boolean }) {
@@ -433,7 +436,7 @@ export function CompanySection({ canWrite }: { canWrite: boolean }) {
   return (
     <Section
       title="Company profile"
-      description="Used on each tender's Eligibility tab to show “You meet / don't meet” per criterion."
+      description="Used on each tender's Eligibility tab (“Can we bid?”) to check every pre-qualification criterion: turnover, net worth, years in business, similar orders, certificates, registrations, OEM authorisations and MSME status."
       footer={canWrite && <Button variant="primary" loading={save.isPending} onClick={() => save.mutate(c)}>Save company profile</Button>}
     >
       <fieldset disabled={!canWrite} className="flex flex-col gap-4">
@@ -492,7 +495,58 @@ export function CompanySection({ canWrite }: { canWrite: boolean }) {
             <Plus /> Add year
           </Button>
         </div>
+        <Field label="Net worth (₹, latest audited)" htmlFor="nw" className="max-w-xs" hint={c.net_worth ? inr(c.net_worth) : undefined}>
+          <Input id="nw" inputMode="numeric" className="num" value={c.net_worth ?? ""} onChange={(e) => setC({ ...c, net_worth: e.target.value ? Number(e.target.value.replace(/\D/g, "")) : null })} />
+        </Field>
+        <div>
+          <Label>Completed orders</Label>
+          <p className="mb-1 text-xs text-muted-foreground">For “similar work” criteria (e.g. 3 orders of 40% of the tender value in the last 7 years).</p>
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <caption className="sr-only">Completed orders</caption>
+              <thead className="text-xs text-muted-foreground">
+                <tr>
+                  <th scope="col" className="py-1 pr-2 text-left font-medium">Work / supply</th>
+                  <th scope="col" className="py-1 pr-2 text-left font-medium">Buyer</th>
+                  <th scope="col" className="w-36 py-1 pr-2 text-left font-medium">Value (₹)</th>
+                  <th scope="col" className="w-24 py-1 pr-2 text-left font-medium">Year</th>
+                  <th scope="col" className="w-10" />
+                </tr>
+              </thead>
+              <tbody>
+                {(c.past_orders ?? []).map((o, i) => {
+                  const set = (patch: Partial<typeof o>) => setC({ ...c, past_orders: (c.past_orders ?? []).map((x, j) => (j === i ? { ...x, ...patch } : x)) });
+                  return (
+                    <tr key={i}>
+                      <td className="py-1 pr-2">
+                        <Input aria-label={`Order ${i + 1} work`} value={o.title} placeholder="Online UPS 20 kVA supply" onChange={(e) => set({ title: e.target.value })} />
+                      </td>
+                      <td className="py-1 pr-2">
+                        <Input aria-label={`Order ${i + 1} buyer`} value={o.buyer} placeholder="UPPCL" onChange={(e) => set({ buyer: e.target.value })} />
+                      </td>
+                      <td className="py-1 pr-2">
+                        <Input aria-label={`Order ${i + 1} value`} inputMode="numeric" className="num" value={o.value || ""} onChange={(e) => set({ value: Number(e.target.value.replace(/\D/g, "")) })} />
+                      </td>
+                      <td className="py-1 pr-2">
+                        <Input aria-label={`Order ${i + 1} year`} inputMode="numeric" value={o.year ?? ""} placeholder="2025" onChange={(e) => set({ year: e.target.value ? Number(e.target.value.replace(/\D/g, "").slice(0, 4)) : null })} />
+                      </td>
+                      <td className="py-1">
+                        <Button variant="ghost" size="icon-sm" aria-label={`Remove order ${i + 1}`} onClick={() => setC({ ...c, past_orders: (c.past_orders ?? []).filter((_, j) => j !== i) })}>
+                          <Trash2 />
+                        </Button>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+          <Button variant="secondary" size="sm" className="mt-2" onClick={() => setC({ ...c, past_orders: [...(c.past_orders ?? []), { title: "", buyer: "", value: 0, year: null }] })}>
+            <Plus /> Add order
+          </Button>
+        </div>
         <ListEditor label="Certifications" placeholder="ISO 9001, BIS, MNRE empanelment…" values={c.certifications} onChange={(v) => setC({ ...c, certifications: v })} />
+        <ListEditor label="Registrations" placeholder="GST, PAN, Udyam, NSIC, EPF, ESI, electrical licence…" values={c.registrations ?? []} onChange={(v) => setC({ ...c, registrations: v })} />
         <ListEditor label="OEM authorisations" placeholder="e.g. Exide, Luminous…" values={c.oem_authorisations} onChange={(v) => setC({ ...c, oem_authorisations: v })} />
         <ListEditor label="Product categories" placeholder="Online UPS, Li-ion batteries…" values={c.product_categories} onChange={(v) => setC({ ...c, product_categories: v })} />
       </fieldset>

@@ -146,6 +146,12 @@ Rules:
 - make_in_india_clause: true if a Make in India / local content / Class-I local supplier clause applies.
 - Dates as "YYYY-MM-DD HH:MM" in Indian time (24-hour); when only a date is given use 00:00, or 23:59 for a last date.
 - boq_items: the main items with quantity and unit (at most 40). eligibility_summary: 1–3 plain sentences on who can bid.
+- pq_criteria: every pre-qualification / eligibility condition a bidder must meet (at most 25), one per entry:
+  "text" = the condition in one short sentence; "category" = turnover | net_worth | experience_years | similar_work |
+  certification | registration | oem | msme | local_content | other; "amount" = rupees the condition names (turnover,
+  net worth, or the value of ONE similar order), "years" = the period it looks back on (e.g. last 3 years) or the years
+  of experience required, "count" = number of similar orders required, "item" = the certificate / registration /
+  OEM / product named. Use null for parts not stated.
 - confidence: 0 to 1, how sure you are overall."""
 
 
@@ -155,6 +161,8 @@ def _field(kind: str) -> dict[str, Any]:
 
 
 AMOUNT_FIELDS = ("emd", "tender_value", "turnover_req", "doc_fee")
+PQ_CATEGORIES = ("turnover", "net_worth", "experience_years", "similar_work", "certification", "registration", "oem", "msme",
+                 "local_content", "other")
 FIELDS: dict[str, str] = {
     "emd": "number", "tender_value": "number", "turnover_req": "number", "doc_fee": "number",
     "experience_req": "string", "oem_required": "boolean", "msme_exemption": "boolean", "make_in_india_clause": "boolean",
@@ -164,12 +172,18 @@ FIELDS: dict[str, str] = {
 }
 SCHEMA: dict[str, Any] = {
     "type": "object", "additionalProperties": False,
-    "required": [*FIELDS, "boq_items", "eligibility_summary", "confidence"],
+    "required": [*FIELDS, "boq_items", "pq_criteria", "eligibility_summary", "confidence"],
     "properties": {
         **{k: _field(t) for k, t in FIELDS.items()},
         "boq_items": {"type": "array", "items": {
             "type": "object", "additionalProperties": False, "required": ["item", "qty", "unit", "ref"],
             "properties": {"item": {"type": "string"}, "qty": {"type": ["number", "null"]}, "unit": {"type": ["string", "null"]},
+                           "ref": {"type": ["integer", "null"]}}}},
+        "pq_criteria": {"type": "array", "items": {
+            "type": "object", "additionalProperties": False, "required": ["text", "category", "amount", "years", "count", "item", "ref"],
+            "properties": {"text": {"type": "string"}, "category": {"type": "string", "enum": list(PQ_CATEGORIES)},
+                           "amount": {"type": ["number", "null"]}, "years": {"type": ["number", "null"]},
+                           "count": {"type": ["integer", "null"]}, "item": {"type": ["string", "null"]},
                            "ref": {"type": ["integer", "null"]}}}},
         "eligibility_summary": {"type": ["string", "null"]},
         "confidence": {"type": "number"},
@@ -267,6 +281,7 @@ class Extraction:
     boq: list[dict[str, Any]]
     summary: str | None
     confidence: float
+    pq: list[dict[str, Any]] | None = None
 
 
 def check(answer: dict[str, Any], pages: list[PageRef]) -> Extraction:
@@ -313,6 +328,20 @@ def check(answer: dict[str, Any], pages: list[PageRef]) -> Extraction:
         page = by_marker.get(it.get("ref")) if isinstance(it.get("ref"), int) else None
         boq.append({"item": name[:300], "qty": it.get("qty"), "unit": (it.get("unit") or "")[:30] or None,
                     "page": page.page if page else None, "document_id": str(page.document_id) if page else None})
+    pq = []
+    for c in (answer.get("pq_criteria") or [])[:25]:
+        text = str(c.get("text") or "").strip()
+        if not text:
+            continue
+        page = by_marker.get(c.get("ref")) if isinstance(c.get("ref"), int) else None
+        amount = c.get("amount")
+        amount_ok = amount is None or (page is not None and any(abs(a - Decimal(str(amount))) <= 1 for a in amounts_in(page.text)))
+        pq.append({"text": text[:500], "category": c.get("category") if c.get("category") in PQ_CATEGORIES else "other",
+                   "amount": float(amount) if isinstance(amount, (int, float)) and amount >= 0 else None,
+                   "years": float(c["years"]) if isinstance(c.get("years"), (int, float)) and 0 < c["years"] <= 50 else None,
+                   "count": c.get("count") if isinstance(c.get("count"), int) and 0 < c["count"] <= 50 else None,
+                   "item": (str(c.get("item")).strip()[:200] or None) if c.get("item") else None,
+                   "page": page.page if page else None, "document": page.document if page else None, "unconfirmed": not amount_ok})
     try:
         conf = max(0.0, min(1.0, float(answer.get("confidence") or 0)))
     except (TypeError, ValueError):
@@ -320,7 +349,7 @@ def check(answer: dict[str, Any], pages: list[PageRef]) -> Extraction:
     if values:
         conf *= 1 - 0.5 * len(unconfirmed) / max(1, len(values))
     summary = (answer.get("eligibility_summary") or "").strip()[:2000] or None
-    return Extraction(values, refs, unconfirmed, boq, summary, round(conf, 3))
+    return Extraction(values, refs, unconfirmed, boq, summary, round(conf, 3), pq)
 
 
 EF_FIELDS = {"emd": "emd", "tender_value": "tender_value", "turnover_req": "turnover_req", "experience_req": "experience_req",
@@ -355,6 +384,8 @@ def apply(db: Session, t: Tender, x: Extraction, model: str) -> ExtractedFields:
             clauses[k] = str(x.values[k]) if isinstance(x.values[k], Decimal) else x.values[k]
     clauses["sources"] = {k: {"document_id": str(p.document_id), "document": p.document, "page": p.page} for k, p in x.refs.items()}
     clauses["unconfirmed"] = x.unconfirmed
+    if x.pq is not None:
+        clauses["pq"] = x.pq
     clauses["extracted_at"] = datetime.now(IST).isoformat()
     ef.clauses = clauses
     if x.boq and not (keep_structured and ef.boq_items):

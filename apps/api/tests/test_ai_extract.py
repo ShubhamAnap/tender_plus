@@ -31,6 +31,10 @@ def answer(**over):
     a.update(emd=f(25000, 1), turnover_req=f(150000, 2), tender_value=f(9900000, 1),  # value is NOT in the text
              experience_req=f("Similar UPS supplies to a government buyer in the last 3 years", 2), msme_exemption=f(True, 1),
              bid_end_at=f("2099-12-21 15:00", 1), warranty=f("5 years comprehensive on site", 2))
+    a.update(pq_criteria=[{"text": "Average annual turnover Rs 1.5 lakh", "category": "turnover", "amount": 150000, "years": 3,
+                           "count": None, "item": None, "ref": 2},
+                          {"text": "Net worth Rs 10 lakh", "category": "net_worth", "amount": 1000000, "years": None,
+                           "count": None, "item": None, "ref": 2}])  # 10 lakh is not on page 2
     a.update(boq_items=[{"item": "10 kVA online UPS", "qty": 12, "unit": "Nos", "ref": 1}],
              eligibility_summary="Bidders with ₹1.5 lakh turnover and similar UPS supplies.", confidence=0.9)
     a.update(over)
@@ -96,6 +100,8 @@ def test_extraction_with_page_refs_and_hallucination_guard(ai_tender):
         assert ef.clauses["warranty"].startswith("5 years") and ef.clauses["sources"]["emd"]["document"] == "NIT.pdf"
         assert "tender_value" in ef.clauses["unconfirmed"] and ef.confidence < 0.9  # 9,900,000 is not on page 1
         assert ef.boq_items[0]["qty"] == 12 and ef.model == "openai:gpt-4.1-mini"
+        pq = ef.clauses["pq"]
+        assert pq[0]["page"] == 2 and pq[0]["unconfirmed"] is False and pq[1]["unconfirmed"] is True
         db.refresh(t)
         assert t.emd_amount == Decimal("25000") and t.tender_value is None  # unconfirmed amounts never reach the tender
         assert t.bid_end_at is not None and t.bid_end_at.hour == 15

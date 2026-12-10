@@ -23,6 +23,9 @@ DEFAULTS: dict[str, dict[str, Any]] = {
         "oem_authorisations": [],
         "product_categories": [],
         "past_project_values": [],
+        "net_worth": None,  # latest audited net worth, ₹
+        "past_orders": [],  # [{title, buyer, value, year}] completed supply/work orders, for "similar work" criteria
+        "registrations": [],  # ["GST", "PAN", "Udyam", "NSIC", "EPF", "ESI", "Electrical contractor licence"]
     },
     "keywords": DEFAULT_DICTIONARY,
     "integrations": {

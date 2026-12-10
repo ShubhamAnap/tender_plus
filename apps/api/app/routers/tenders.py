@@ -30,6 +30,7 @@ from app.models import (
 )
 from app.schemas.common import Page
 from app.schemas.tenders import (
+    EligibilityOut,
     AuditOut,
     BuyerOut,
     CorrigendumOut,
@@ -325,6 +326,17 @@ def extract(tender_id: uuid.UUID, user: Editor, db: DB, request: Request, force:
     db.commit()
     db.refresh(ef)
     return ef
+
+
+@router.get("/{tender_id}/eligibility", response_model=EligibilityOut)
+def eligibility(tender_id: uuid.UUID, user: CurrentUser, db: DB) -> dict[str, Any]:
+    """Pre-qualification criteria matched against the company profile (meet / fail / unsure per criterion)."""
+    from app.services import eligibility as elig
+    from app.services import settings_store
+
+    t = _get_tender(db, tender_id, user.org_id)
+    ef = db.scalar(select(ExtractedFields).where(ExtractedFields.tender_id == t.id))
+    return elig.evaluate(ef, settings_store.get_raw(db, user.org_id, "company")).as_dict()
 
 
 @router.patch("/{tender_id}/extracted", response_model=ExtractedOut)

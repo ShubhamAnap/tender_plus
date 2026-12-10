@@ -1,6 +1,6 @@
 "use client";
 
-import type { AuditOut, DocumentTextOut, NoteOut, SimilarTender, TenderDetail } from "@tenderpulse/api-client";
+import type { AuditOut, DocumentTextOut, EligibilityOut, NoteOut, SimilarTender, TenderDetail } from "@tenderpulse/api-client";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { BadgeCheck, CheckCircle2, CircleHelp, Download, ExternalLink, FileText, Inbox, Plus, RefreshCw, Sparkles, Trash2, Trophy, Upload, XCircle } from "lucide-react";
 import Link from "next/link";
@@ -120,13 +120,15 @@ export function OverviewTab({ t }: { t: TenderDetail }) {
 
 /* ---------------- Eligibility ---------------- */
 
-type Company = { turnover_per_year: { year: string; amount: number }[]; years_in_business: number | null; msme_registered: boolean | null };
-
 export function EligibilityTab({ t }: { t: TenderDetail }) {
   const qc = useQueryClient();
   const canEdit = useCanEdit();
   const x = t.extracted;
-  const company = useQuery({ queryKey: ["settings", "company"], queryFn: () => api.get<{ value: Company }>("/settings/company") });
+  const elig = useQuery({
+    queryKey: ["tender", t.id, "eligibility"],
+    queryFn: () => api.get<EligibilityOut>(`/tenders/${t.id}/eligibility`),
+    enabled: !!x,
+  });
   const [edit, setEdit] = useState(false);
   const [form, setForm] = useState({ turnover_req: "", experience_req: "", bid_validity_days: "", performance_security_pct: "", eligibility_summary: "" });
   useEffect(() => {
@@ -189,9 +191,7 @@ export function EligibilityTab({ t }: { t: TenderDetail }) {
       />
     );
 
-  const latestTurnover = company.data?.value.turnover_per_year?.at(-1)?.amount ?? null;
   type Verdict = "meet" | "fail" | "unknown";
-  const verdict = (ok: boolean | null): Verdict => (ok === null ? "unknown" : ok ? "meet" : "fail");
   const clauses = (x.clauses ?? {}) as {
     warranty?: string;
     payment_terms?: string;
@@ -212,7 +212,6 @@ export function EligibilityTab({ t }: { t: TenderDetail }) {
       label: "Average annual turnover required",
       value: <span className="num">{inr(x.turnover_req)}</span>,
       page: x.page_refs.turnover_req as number,
-      verdict: x.turnover_req === null ? undefined : verdict(latestTurnover === null ? null : latestTurnover >= x.turnover_req),
     },
     { key: "experience_req", label: "Past experience", value: x.experience_req ?? "—", page: x.page_refs.experience_req as number },
     { key: "oem_required", label: "OEM / authorisation required", value: x.oem_required === null ? "—" : x.oem_required ? "Yes" : "No", page: x.page_refs.oem_required as number },
@@ -221,7 +220,6 @@ export function EligibilityTab({ t }: { t: TenderDetail }) {
       label: "MSME exemption",
       value: x.msme_exemption === null ? "—" : x.msme_exemption ? "Available" : "Not available",
       page: x.page_refs.msme_exemption as number,
-      verdict: x.msme_exemption ? verdict(company.data?.value.msme_registered ?? null) : undefined,
     },
     { key: "make_in_india_clause", label: "Make in India clause", value: x.make_in_india_clause === null ? "—" : x.make_in_india_clause ? "Yes" : "No", page: x.page_refs.make_in_india_clause as number },
     { key: "bid_validity_days", label: "Bid validity", value: x.bid_validity_days ? `${x.bid_validity_days} days` : "—", page: x.page_refs.bid_validity_days as number },
@@ -248,7 +246,9 @@ export function EligibilityTab({ t }: { t: TenderDetail }) {
   };
 
   return (
-    <Card>
+    <div className="flex flex-col gap-4">
+      {elig.data && <CanWeBid e={elig.data} />}
+      <Card>
       <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3">
         <div>
           <CardTitle className="flex items-center gap-2">
@@ -363,6 +363,95 @@ export function EligibilityTab({ t }: { t: TenderDetail }) {
             </table>
           </>
         )}
+      </CardContent>
+      </Card>
+    </div>
+  );
+}
+
+const OVERALL: Record<EligibilityOut["overall"], { label: string; tone: "success" | "danger" | "warning" | "neutral"; text: string }> = {
+  eligible: { label: "You qualify", tone: "success", text: "Your company profile meets every pre-qualification criterion found." },
+  not_eligible: { label: "You don't qualify", tone: "danger", text: "At least one criterion is not met by your company profile." },
+  check: { label: "Check before bidding", tone: "warning", text: "Some criteria need your profile data or a manual check." },
+  unknown: { label: "Not checked", tone: "neutral", text: "No criteria found yet." },
+};
+const STATUS = {
+  meet: { icon: CheckCircle2, cls: "text-success-text", label: "Meets" },
+  fail: { icon: XCircle, cls: "text-danger-text", label: "Does not meet" },
+  unsure: { icon: CircleHelp, cls: "text-warning-text", label: "Check" },
+} as const;
+
+function CanWeBid({ e }: { e: EligibilityOut }) {
+  if (e.overall === "unknown") return null;
+  const o = OVERALL[e.overall];
+  return (
+    <Card>
+      <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3">
+        <div>
+          <CardTitle className="flex flex-wrap items-center gap-2">
+            Can we bid?
+            <Badge tone={o.tone}>{o.label}</Badge>
+          </CardTitle>
+          <p className="mt-1 text-xs text-muted-foreground">
+            {o.text} {e.counts.meet ?? 0} met · {e.counts.fail ?? 0} not met · {e.counts.unsure ?? 0} to check.
+            {e.source === "fields" ? " Criteria taken from the portal's fields; run AI extraction for the full list." : ""}
+          </p>
+        </div>
+        <Button asChild variant="secondary" size="sm">
+          <Link href="/settings?section=company">Company profile</Link>
+        </Button>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-3">
+        {e.profile_gaps.length > 0 && (
+          <p className="rounded-[var(--radius-input)] bg-warning-soft px-3 py-2 text-sm text-warning-text">
+            Add to your company profile to check more: {e.profile_gaps.join(", ")}.
+          </p>
+        )}
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <caption className="sr-only">Pre-qualification criteria and whether your company meets them</caption>
+            <thead className="text-xs text-muted-foreground">
+              <tr>
+                <th scope="col" className="py-1.5 pr-3 text-left font-medium">Criterion</th>
+                <th scope="col" className="py-1.5 pr-3 text-left font-medium">Your profile</th>
+                <th scope="col" className="w-40 py-1.5 pr-3 text-left font-medium">Result</th>
+                <th scope="col" className="w-14 py-1.5 text-right font-medium">Page</th>
+              </tr>
+            </thead>
+            <tbody>
+              {e.criteria.map((c, i) => {
+                const st = STATUS[c.status];
+                return (
+                  <tr key={i} className="border-t border-border align-top">
+                    <td className="py-2.5 pr-3">{c.text}</td>
+                    <td className="py-2.5 pr-3 text-muted-foreground">{c.yours ?? "—"}</td>
+                    <td className="py-2.5 pr-3">
+                      <span className={cn("flex items-center gap-1.5 font-medium", st.cls)}>
+                        <st.icon className="size-4 shrink-0" aria-hidden /> {st.label}
+                      </span>
+                      {c.reason && <span className="mt-0.5 block text-xs text-muted-foreground">{c.reason}</span>}
+                    </td>
+                    <td className="py-2.5 text-right text-xs text-muted-foreground">
+                      {c.page ? (
+                        c.document ? (
+                          <Tooltip content={`${c.document}, page ${c.page}`}>
+                            <span tabIndex={0} className="cursor-help underline decoration-dotted underline-offset-2">
+                              p. {c.page}
+                            </span>
+                          </Tooltip>
+                        ) : (
+                          `p. ${c.page}`
+                        )
+                      ) : (
+                        ""
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
       </CardContent>
     </Card>
   );
