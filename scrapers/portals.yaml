@@ -1,5 +1,6 @@
-# Portal registry, mirrored into `source_portal` (ensure_portals). Families with a fetcher: gem, gepnic.
+# Portal registry, mirrored into `source_portal` (ensure_portals). Families with a fetcher: gem, gepnic, html_list.
 # GePNIC portals verified 2026-12-10 on the new NIC JSON service (/nggepnic_home_service).
+# Agency lists verified 2026-12-10: JREDA + SECI are HTML tables; UPNEDA's table comes from one JSON page method.
 # family: gem | gepnic | cppp | html_list | tenderwizard | manual | apify
 portals:
   - { code: gem,        name: "GeM",                       family: gem,       base_url: "https://bidplus.gem.gov.in",       state: null,             schedule: "0 */2 * * *", requires_india_ip: true }
@@ -9,7 +10,7 @@ portals:
   - { code: mp_nic,     name: "MP Tenders",                family: gepnic,    base_url: "https://mptenders.gov.in",         state: "Madhya Pradesh", schedule: "25 */4 * * *" }
   - { code: mh_nic,     name: "Maharashtra Tenders",       family: gepnic,    base_url: "https://mahatenders.gov.in",       state: "Maharashtra",    schedule: "35 */4 * * *" }
   - { code: rj_nic,     name: "Rajasthan e-Procurement",   family: gepnic,    base_url: "https://eproc.rajasthan.gov.in",   state: "Rajasthan",      schedule: "40 */4 * * *" }
-  - { code: upneda,     name: "UPNEDA",                    family: html_list, base_url: "https://upneda.org.in",            state: "Uttar Pradesh",  schedule: "0 9,17 * * *" }
+  - { code: upneda,     name: "UPNEDA",                    family: html_list, base_url: "https://upneda.org.in/Page/Tender",state: "Uttar Pradesh",  schedule: "0 9,17 * * *" }
   - { code: jreda,      name: "JREDA",                     family: html_list, base_url: "https://jreda.com/Tender_c",       state: "Jharkhand",      schedule: "10 9,17 * * *" }
-  - { code: seci,       name: "SECI",                      family: html_list, base_url: "https://www.seci.co.in",           state: null,             schedule: "20 9,17 * * *" }
+  - { code: seci,       name: "SECI",                      family: html_list, base_url: "https://www.seci.co.in/tenders",   state: null,             schedule: "20 9,17 * * *" }
   - { code: manual,     name: "Manual entry",              family: manual,    base_url: "",                                 state: null,             schedule: null }

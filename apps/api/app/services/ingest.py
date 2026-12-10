@@ -50,7 +50,11 @@ def ensure_portals(db: Session, org_id: uuid.UUID = DEFAULT_ORG_ID) -> dict[str,
                 state=p.get("state"), schedule_cron=p.get("schedule"), requires_india_ip=bool(p.get("requires_india_ip")),
                 enabled=p["family"] in IMPLEMENTED_FAMILIES, health="ok", config={}, is_demo=False,
             )
-            .on_conflict_do_nothing(index_elements=["code"])
+            .on_conflict_do_update(  # keep enabled flag + settings; refresh what the registry owns
+                index_elements=["code"],
+                set_={"name": p["name"], "family": p["family"], "base_url": p.get("base_url") or "", "state": p.get("state"),
+                      "requires_india_ip": bool(p.get("requires_india_ip"))},
+            )
         )
     db.flush()
     rows = db.scalars(select(SourcePortal)).all()
@@ -58,7 +62,7 @@ def ensure_portals(db: Session, org_id: uuid.UUID = DEFAULT_ORG_ID) -> dict[str,
 
 
 # Families with a working fetcher. Others stay disabled until their phase lands.
-IMPLEMENTED_FAMILIES = {"gem", "gepnic"}
+IMPLEMENTED_FAMILIES = {"gem", "gepnic", "html_list"}
 
 
 # ---------------------------------------------------------------- buyers

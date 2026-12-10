@@ -366,10 +366,10 @@ Goal: the complete app looks and works end to end with **realistic seed data**, 
   - 2026-12-10: 10/10 closed GeM bids (7 two-packet, 3 single-packet) match the official result pages exactly (every bidder, rank and price).
 
 ### Phase 2 — CPPP + State NIC (GePNIC) + agencies
-- [ ] `portals.yaml` with all verified GePNIC portals; one configurable GePNIC spider.
-- [ ] CPPP org-wise spider; corrigendum detection with diffs.
-- [ ] Generic HTML list spider configured for UPNEDA, JREDA, SECI and other SNAs.
-- [ ] Source health monitoring + admin email.
+- [x] `portals.yaml` with all verified GePNIC portals; one configurable GePNIC spider. (UP, Jharkhand, MP, Maharashtra, Rajasthan — new NIC JSON service)
+- [ ] CPPP org-wise spider; corrigendum detection with diffs. *(blocked: eprocure.gov.in/cppp is under emergency maintenance since 2026-12-10; API endpoints noted in §17)*
+- [x] Generic HTML list spider configured for UPNEDA, JREDA, SECI and other SNAs.
+- [x] Source health monitoring + admin email. (+ Pause all / Stop / 6-hour back-off / daily request cap)
 - **Done when:** each enabled portal has a passing fixture test and a successful live run; counts roughly match the portal's listing.
 
 ### Phase 3 — Document intelligence
@@ -502,3 +502,7 @@ Referenced as **[A1]…[A21]** in the phase checklists. Alerts are e-mail + in-a
 - 2026-12-10: **GeM reverse auctions [A2]:** RA rows in the GeM search are recorded on their parent bid (`tender.ra_number/ra_portal_id/ra_end_at`), added to its history as a corrigendum-style entry and notified to the tracker owner; after the RA ends its own result page (`getBidResultView/{ra id}`, "RA DETAILS") replaces the bid result. Direct RAs (no parent bid) are skipped. PBP notices live on a separate site (bestprice.gem.gov.in) and are not fetched yet. Fixed: replacing results deleted rows through a possibly stale relationship list; now deleted in SQL.
 - 2026-12-10: **Apify fallback:** Settings → Integrations → Apify (token encrypted, actor, mode off / fallback / only, max items per run, optional JSON input template). Fallback runs only when our own GeM fetch fails the run; items are mapped tolerantly (raw GeM rows or flat items with a GeM bid number) and stored with the same relevance rules. The OpenAI key field replaces the Claude key field in the UI.
 - 2026-12-10: The owner's mobile-app mockups are described in `docs/design/mobile-app-reference.md`; follow them for Phase 7 and UI/UX work.
+- 2026-12-10: **State NIC portals (GePNIC):** the NIC portals moved to a JSON service (`/nggepnic_home_service`). We use only calls that need no CAPTCHA: organisation list → each organisation's active tenders (50 per page) → tender details for relevant ones. Titles that are only a reference number are judged on one detail call; tenders found not relevant are remembered until they close so they are not looked up again. Live state-portal rows start switched off; switch them on in Sources.
+- 2026-12-10: **Crawl safety:** global Pause all / Resume (Manager), Stop per run (checked every 20 requests), automatic 6-hour back-off on HTTP 403/429 with an admin alert, a daily request cap per portal (default 3,000, Admin setting) and an admin alert when a portal turns "down". Still no CAPTCHA solving, no login bypass, no disguise; ≤1 request/second per portal.
+- 2026-12-10: **Agency websites:** one `html_list` fetcher reads JREDA and SECI list tables by their header names, UPNEDA through the JSON page method its own page uses, and custom sources through their saved CSS selectors. One list request per run (twice a day, 09:10 and 17:10 IST), robots.txt respected, only open + relevant tenders stored; SECI rows whose GeM bid we already hold are not stored twice. `portals.yaml` now refreshes name/URL/state of registry rows (enabled flag and settings are kept).
+- 2026-12-10: **CPPP deferred:** the portal is now a SPA (API `eprocure.gov.in/cppp/cpppapi`, `getCpppCentralTenderGried` / `getSpppStateTenderGried`) but redirects to an emergency-maintenance notice. Build the fetcher when it is back.

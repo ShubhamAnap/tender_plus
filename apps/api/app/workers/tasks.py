@@ -67,9 +67,9 @@ def crawl_portal(portal_id: str, run_id: str | None = None) -> dict[str, object]
     import uuid as _uuid
 
     from app.models import SourcePortal
-    from app.services import crawl_gem, crawl_gepnic
+    from app.services import crawl_gem, crawl_gepnic, crawl_html
 
-    runners = {"gem": crawl_gem.run, "gepnic": crawl_gepnic.run}
+    runners = {"gem": crawl_gem.run, "gepnic": crawl_gepnic.run, "html_list": crawl_html.run}
     with SessionLocal() as db:
         portal = db.get(SourcePortal, _uuid.UUID(portal_id))
         runner = runners.get(portal.family if portal else "", crawl_gem.run)
