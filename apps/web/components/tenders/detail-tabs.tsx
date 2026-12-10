@@ -1,8 +1,8 @@
 "use client";
 
-import type { AuditOut, NoteOut, SimilarTender, TenderDetail } from "@tenderpulse/api-client";
+import type { AuditOut, DocumentTextOut, NoteOut, SimilarTender, TenderDetail } from "@tenderpulse/api-client";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { BadgeCheck, CheckCircle2, CircleHelp, Download, FileText, Inbox, Plus, Sparkles, Trash2, Trophy, XCircle } from "lucide-react";
+import { BadgeCheck, CheckCircle2, CircleHelp, Download, ExternalLink, FileText, Inbox, Plus, RefreshCw, Sparkles, Trash2, Trophy, Upload, XCircle } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
@@ -303,16 +303,116 @@ export function EligibilityTab({ t }: { t: TenderDetail }) {
 
 /* ---------------- Documents ---------------- */
 
+type Doc = TenderDetail["documents"][number];
+
+const TEXT_STATUS: Record<string, { label: string; tone: "success" | "warning" | "danger" | "neutral" | "info" }> = {
+  done: { label: "Text read", tone: "success" },
+  pending: { label: "Reading…", tone: "info" },
+  needs_ocr: { label: "Scanned – needs OCR", tone: "warning" },
+  failed: { label: "Could not read", tone: "danger" },
+  no_file: { label: "On portal only", tone: "neutral" },
+};
+
+function DocStatus({ d }: { d: Doc }) {
+  const s = TEXT_STATUS[d.text_status] ?? TEXT_STATUS.pending;
+  const badge = (
+    <Badge tone={s.tone}>
+      {s.label}
+      {d.text_status === "done" && d.ocr_pages ? ` · ${d.ocr_pages} by OCR` : ""}
+    </Badge>
+  );
+  return d.text_error ? <Tooltip content={d.text_error}>{badge}</Tooltip> : badge;
+}
+
+function UploadDocument({ tenderId }: { tenderId: string }) {
+  const qc = useQueryClient();
+  const [kind, setKind] = useState("nit");
+  const upload = useMutation({
+    mutationFn: async (file: File) => {
+      const fd = new FormData();
+      fd.append("file", file);
+      fd.append("kind", kind);
+      return api.post(`/tenders/${tenderId}/documents`, fd);
+    },
+    onSuccess: () => {
+      toast.success("Document uploaded", { description: "Its text is being read; scanned pages take a little longer." });
+      qc.invalidateQueries({ queryKey: ["tender", tenderId] });
+    },
+    onError: (e) => toast.error(errMsg(e)),
+  });
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <NativeSelect aria-label="Document type" className="h-8 w-auto text-xs" value={kind} onChange={(e) => setKind(e.target.value)}>
+        <option value="nit">NIT / tender document</option>
+        <option value="boq">BOQ</option>
+        <option value="corrigendum">Corrigendum</option>
+        <option value="bid_doc">Bid document</option>
+        <option value="other">Other</option>
+      </NativeSelect>
+      <Button asChild variant="secondary" size="sm" disabled={upload.isPending}>
+        <label className="cursor-pointer">
+          <Upload /> {upload.isPending ? "Uploading…" : "Upload PDF"}
+          <input
+            type="file"
+            accept="application/pdf,.pdf"
+            className="sr-only"
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              e.target.value = "";
+              if (!f) return;
+              if (f.size > 25 * 1024 * 1024) return toast.error("The file is larger than 25 MB");
+              upload.mutate(f);
+            }}
+          />
+        </label>
+      </Button>
+    </div>
+  );
+}
+
+function DocumentText({ id }: { id: string }) {
+  const q = useQuery({ queryKey: ["doc-text", id], queryFn: () => api.get<DocumentTextOut>(`/documents/${id}/text`) });
+  if (q.isLoading) return <Skeleton className="h-[70vh] rounded-none" />;
+  if (!q.data?.pages.length)
+    return <EmptyState title="No text yet" description={q.data?.text_error ?? "The text of this document has not been read yet."} />;
+  return (
+    <div className="h-[70vh] overflow-y-auto px-4 py-3">
+      {q.data.pages.map((p) => (
+        <section key={p.page_no} className="mb-5" aria-label={`Page ${p.page_no}`}>
+          <p className="mb-1 flex items-center gap-2 text-xs font-medium text-muted-foreground">
+            Page {p.page_no}
+            {p.ocr && <Badge tone="info">OCR</Badge>}
+          </p>
+          <pre className="font-sans text-sm whitespace-pre-wrap">{p.text || "—"}</pre>
+        </section>
+      ))}
+    </div>
+  );
+}
+
 export function DocumentsTab({ t }: { t: TenderDetail }) {
+  const qc = useQueryClient();
+  const canEdit = useCanEdit();
   const [active, setActive] = useState(t.documents[0]?.id ?? null);
+  const [view, setView] = useState<"pdf" | "text">("pdf");
   const [url, setUrl] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const doc = t.documents.find((d) => d.id === active);
+  const reading = t.documents.some((d) => d.text_status === "pending" && d.has_file);
+
   useEffect(() => {
-    if (!active) return;
+    if (!reading) return;
+    const timer = setInterval(() => qc.invalidateQueries({ queryKey: ["tender", t.id] }), 5000);
+    return () => clearInterval(timer);
+  }, [reading, qc, t.id]);
+
+  useEffect(() => {
+    setUrl(null);
+    if (!doc?.has_file) return;
     let revoke: string | null = null;
     setLoading(true);
     api
-      .blob(`/documents/${active}/file`)
+      .blob(`/documents/${doc.id}/file`)
       .then(({ blob }) => {
         revoke = URL.createObjectURL(blob);
         setUrl(revoke);
@@ -322,46 +422,104 @@ export function DocumentsTab({ t }: { t: TenderDetail }) {
     return () => {
       if (revoke) URL.revokeObjectURL(revoke);
     };
-  }, [active]);
+  }, [doc?.id, doc?.has_file]);
 
-  if (!t.documents.length) return <EmptyState title="No documents" description="The portal listing has no attached documents yet." />;
-  const doc = t.documents.find((d) => d.id === active);
+  const reread = useMutation({
+    mutationFn: (id: string) => api.post(`/documents/${id}/reread`),
+    onSuccess: () => {
+      toast.success("Reading the document again");
+      qc.invalidateQueries({ queryKey: ["tender", t.id] });
+      qc.invalidateQueries({ queryKey: ["doc-text"] });
+    },
+    onError: (e) => toast.error(errMsg(e)),
+  });
+
+  if (!t.documents.length)
+    return (
+      <EmptyState
+        title="No documents"
+        description="The portal listing has no attached documents yet. Downloaded the tender PDF yourself? Upload it here and its text will be read."
+        action={canEdit ? <UploadDocument tenderId={t.id} /> : undefined}
+      />
+    );
   return (
     <div className="grid gap-4 lg:grid-cols-[18rem_1fr]">
-      <ul className="flex flex-col gap-1" aria-label="Documents">
-        {t.documents.map((d) => (
-          <li key={d.id}>
-            <button
-              type="button"
-              onClick={() => setActive(d.id)}
-              aria-current={d.id === active}
-              className={cn("flex w-full items-start gap-2 rounded-[var(--radius-input)] px-3 py-2 text-left text-sm hover:bg-muted", d.id === active && "bg-primary-soft text-primary-text")}
-            >
-              <FileText className="mt-0.5 size-4 shrink-0" aria-hidden />
-              <span className="min-w-0 flex-1">
-                <span className="block truncate font-medium">{d.name}</span>
-                <span className="text-xs text-muted-foreground">
-                  <span className="capitalize">{d.kind}</span>
-                  {d.pages ? ` · ${d.pages} pages` : ""}
-                  {d.size_bytes ? ` · ${(d.size_bytes / 1024).toFixed(0)} KB` : ""}
+      <div className="flex flex-col gap-3">
+        <ul className="flex flex-col gap-1" aria-label="Documents">
+          {t.documents.map((d) => (
+            <li key={d.id}>
+              <button
+                type="button"
+                onClick={() => setActive(d.id)}
+                aria-current={d.id === active}
+                className={cn("flex w-full items-start gap-2 rounded-[var(--radius-input)] px-3 py-2 text-left text-sm hover:bg-muted", d.id === active && "bg-primary-soft text-primary-text")}
+              >
+                <FileText className="mt-0.5 size-4 shrink-0" aria-hidden />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate font-medium">{d.name}</span>
+                  <span className="text-xs text-muted-foreground">
+                    <span className="capitalize">{d.kind.replace("_", " ")}</span>
+                    {d.pages ? ` · ${d.pages} pages` : ""}
+                    {d.size_bytes ? ` · ${(d.size_bytes / 1024).toFixed(0)} KB` : ""}
+                  </span>
+                  <span className="mt-1 block">
+                    <DocStatus d={d} />
+                  </span>
                 </span>
-              </span>
-            </button>
-          </li>
-        ))}
-      </ul>
+              </button>
+            </li>
+          ))}
+        </ul>
+        {canEdit && <UploadDocument tenderId={t.id} />}
+      </div>
       <Card className="overflow-hidden">
-        <div className="flex items-center justify-between border-b border-border px-4 py-2">
-          <p className="truncate text-sm font-medium">{doc?.name}</p>
-          {url && (
-            <Button asChild variant="ghost" size="sm">
-              <a href={url} download={doc?.name}>
-                <Download /> Download
-              </a>
-            </Button>
-          )}
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-2">
+          <p className="min-w-0 truncate text-sm font-medium">{doc?.name}</p>
+          <div className="flex items-center gap-1">
+            {doc?.has_file && (
+              <div role="group" aria-label="View" className="flex rounded-[var(--radius-input)] border border-border p-0.5">
+                {(["pdf", "text"] as const).map((v) => (
+                  <Button key={v} size="sm" variant={view === v ? "subtle" : "ghost"} className="h-7" aria-pressed={view === v} onClick={() => setView(v)}>
+                    {v === "pdf" ? "PDF" : "Text"}
+                  </Button>
+                ))}
+              </div>
+            )}
+            {canEdit && doc?.has_file && ["failed", "needs_ocr"].includes(doc.text_status) && (
+              <Button variant="ghost" size="sm" disabled={reread.isPending} onClick={() => reread.mutate(doc.id)}>
+                <RefreshCw /> Read again
+              </Button>
+            )}
+            {url && (
+              <Button asChild variant="ghost" size="sm">
+                <a href={url} download={doc?.name}>
+                  <Download /> Download
+                </a>
+              </Button>
+            )}
+          </div>
         </div>
-        {loading || !url ? <Skeleton className="h-[70vh] rounded-none" /> : <iframe src={url} title={doc?.name ?? "Document"} className="h-[70vh] w-full bg-white" />}
+        {!doc?.has_file ? (
+          <EmptyState
+            title="This document is on the portal"
+            description="The portal needs a CAPTCHA or its own login to download it, so we link to it instead. Download it there and upload the PDF here to have its text read."
+            action={
+              doc?.url ? (
+                <Button asChild variant="secondary" size="sm">
+                  <a href={doc.url} target="_blank" rel="noreferrer">
+                    <ExternalLink /> Open on the portal
+                  </a>
+                </Button>
+              ) : undefined
+            }
+          />
+        ) : view === "text" ? (
+          <DocumentText id={doc.id} key={`${doc.id}-${doc.text_status}`} />
+        ) : loading || !url ? (
+          <Skeleton className="h-[70vh] rounded-none" />
+        ) : (
+          <iframe src={url} title={doc?.name ?? "Document"} className="h-[70vh] w-full bg-white" />
+        )}
       </Card>
     </div>
   );

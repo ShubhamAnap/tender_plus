@@ -221,8 +221,24 @@ class TenderDocument(CommonMixin, Base):
     pages: Mapped[int | None] = mapped_column(Integer)
     size_bytes: Mapped[int | None] = mapped_column(Integer)
     text_extracted: Mapped[bool] = mapped_column(Boolean, default=False)
+    # Phase 3 text reading: pending|done|no_file|needs_ocr|failed (see app/services/documents.py)
+    text_status: Mapped[str] = mapped_column(String(20), default="pending", server_default="pending")
+    ocr_pages: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    text_error: Mapped[str | None] = mapped_column(String(300))
 
     tender: Mapped[Tender] = relationship(back_populates="documents")
+
+
+class DocumentPage(CommonMixin, Base):
+    """Text of one page of a tender document (for extraction with page references and full-text search)."""
+
+    __tablename__ = "document_page"
+    __table_args__ = (UniqueConstraint("document_id", "page_no", name="uq_document_page_document_page"),)
+
+    document_id: Mapped[uuid.UUID] = _uuid_fk("tender_document.id")
+    page_no: Mapped[int] = mapped_column(Integer)
+    text: Mapped[str] = mapped_column(Text, default="")
+    ocr: Mapped[bool] = mapped_column(Boolean, default=False)
 
 
 class Corrigendum(CommonMixin, Base):

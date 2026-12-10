@@ -513,3 +513,19 @@ class GoogleConnectOut(BaseModel):
 
 
 __all__ = ["UserMini"]
+
+
+class DocumentPageOut(BaseModel):
+    page_no: int
+    text: str
+    ocr: bool
+
+
+class DocumentTextOut(BaseModel):
+    id: uuid.UUID
+    name: str
+    text_status: str
+    text_error: str | None
+    pages_total: int | None
+    ocr_pages: int
+    pages: list[DocumentPageOut]

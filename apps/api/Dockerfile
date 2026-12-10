@@ -7,7 +7,11 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PIP_NO_CACHE_DIR=1 \
     PIP_DISABLE_PIP_VERSION_CHECK=1 \
     PLAYWRIGHT_BROWSERS_PATH=/ms-playwright \
-    TZ=Asia/Kolkata
+    TZ=Asia/Kolkata \
+    DOCUMENTS_DIR=/srv/data/documents
+
+# Tesseract OCR (English + Hindi) for scanned tender PDFs — free, runs on this server.
+RUN apt-get update     && apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-eng tesseract-ocr-hin     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /srv/apps/api
 COPY apps/api/requirements.txt .
@@ -15,7 +19,8 @@ RUN pip install -r requirements.txt
 
 COPY scrapers/portals.yaml /srv/scrapers/portals.yaml
 COPY apps/api/ .
-RUN useradd --create-home --uid 1001 app && chown -R app /srv
+# /srv/data/documents: tender PDFs (a volume shared by api + worker; see docker-compose.prod.yml)
+RUN useradd --create-home --uid 1001 app && mkdir -p /srv/data/documents && chown -R app /srv
 
 # ---------------------------------------------------------------- worker (Celery + Beat + portal crawls)
 FROM base AS worker

@@ -27,6 +27,8 @@ services:
       JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET to a random string of 32+ characters}
       APP_URL: ${APP_URL:?Set APP_URL to the public https address, e.g. https://tenders.example.com}
       REDIS_URL: redis://tenderpulse-redis:6379/0
+    volumes:
+      - documents:/srv/data/documents  # tender PDFs (uploads, GeM bid documents, agency PDFs)
     depends_on:
       tenderpulse-redis:
         condition: service_healthy
@@ -48,6 +50,8 @@ services:
       JWT_SECRET: ${JWT_SECRET}
       APP_URL: ${APP_URL}
       REDIS_URL: redis://tenderpulse-redis:6379/0
+    volumes:
+      - documents:/srv/data/documents  # same files as the api
     healthcheck:
       disable: true
     depends_on:
@@ -70,6 +74,7 @@ services:
 
 volumes:
   redis-data:
+  documents:
 
 networks:
   default:

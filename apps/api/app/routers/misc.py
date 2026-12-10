@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 import uuid
 from datetime import datetime
 from typing import Annotated, Any
@@ -11,8 +12,8 @@ from fastapi.responses import Response
 from sqlalchemy import func, or_, select, update
 
 from app.core.config import IST
-from app.core.deps import DB, CurrentUser
-from app.core.errors import not_found
+from app.core.deps import DB, CurrentUser, Editor
+from app.core.errors import ApiError, not_found
 from app.models import (
     Bidder,
     Notification,
@@ -26,7 +27,8 @@ from app.models import (
 )
 from app.routers.tenders import document_bytes
 from app.schemas.common import OkOut, UserMini
-from app.schemas.misc import Lookups, NotificationPage, SavedViewIn, SavedViewOut, SearchHit
+from app.schemas.misc import DocumentPageOut, DocumentTextOut, Lookups, NotificationPage, SavedViewIn, SavedViewOut, SearchHit
+from app.services import documents
 from app.services import settings_store as store
 
 router = APIRouter(tags=["misc"])
@@ -176,6 +178,39 @@ def document_file(doc_id: uuid.UUID, user: CurrentUser, db: DB, download: bool =
         raise not_found("Document")
     t = db.get(Tender, d.tender_id)
     assert t is not None
+    data = document_bytes(d, t)
+    if data is None:
+        raise ApiError(404, "This document is only available on the portal. Open it there, or upload the PDF on this page.",
+                       "document_not_stored")
     name = d.name if d.name.lower().endswith(".pdf") else d.name + ".pdf"
+    name = re.sub(r'["\r\n]', "_", name)
     disp = "attachment" if download else "inline"
-    return Response(document_bytes(d, t), media_type="application/pdf", headers={"Content-Disposition": f'{disp}; filename="{name}"'})
+    return Response(data, media_type="application/pdf", headers={"Content-Disposition": f'{disp}; filename="{name}"'})
+
+
+@router.get("/documents/{doc_id}/text", response_model=DocumentTextOut)
+def document_text(doc_id: uuid.UUID, user: CurrentUser, db: DB) -> DocumentTextOut:
+    """The text read from each page (OCR pages are marked)."""
+    d = db.get(TenderDocument, doc_id)
+    if d is None or d.org_id != user.org_id:
+        raise not_found("Document")
+    pages = documents.full_text(db, d.id)
+    return DocumentTextOut(id=d.id, name=d.name, text_status=d.text_status, text_error=d.text_error, pages_total=d.pages,
+                           ocr_pages=d.ocr_pages, pages=[DocumentPageOut(page_no=p.page_no, text=p.text, ocr=p.ocr) for p in pages])
+
+
+@router.post("/documents/{doc_id}/reread", response_model=OkOut)
+def reread_document(doc_id: uuid.UUID, user: Editor, db: DB) -> OkOut:
+    """Read a stored document again (e.g. after OCR was installed)."""
+    d = db.get(TenderDocument, doc_id)
+    if d is None or d.org_id != user.org_id:
+        raise not_found("Document")
+    data = documents.read_file(d)
+    if data is None:
+        if not documents.downloadable(d.url):
+            raise ApiError(409, "No stored file to read. Upload the PDF on the tender page.", "document_not_stored")
+        d.text_status, d.text_error = "pending", None  # the next document job downloads it again
+    else:
+        documents.extract(db, d, data)
+    db.commit()
+    return OkOut()

@@ -19,3 +19,6 @@ apps/web/playwright-report/
 apps/web/e2e/.auth/
 *.log
 .DS_Store
+
+# Tender documents stored by the API in local dev
+apps/api/data/

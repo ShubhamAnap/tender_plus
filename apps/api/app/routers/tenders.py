@@ -7,7 +7,7 @@ import zipfile
 from datetime import date, datetime
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, Query, Request
+from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, Query, Request, UploadFile
 from fastapi.responses import Response
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import selectinload
@@ -52,6 +52,7 @@ from app.schemas.tenders import (
     TrackIn,
     TrackingOut,
 )
+from app.services import documents
 from app.services.export import Column, build_workbook, xlsx_filename
 from app.services.filters import facet_counts, items_for_ids, list_statement, search_tenders, tender_conditions
 from app.services.pdf import make_pdf
@@ -395,8 +396,13 @@ def send_to_queue(tender_id: uuid.UUID, user: Editor, db: DB, request: Request) 
     return {"id": str(item.id), "created": True}
 
 
-def document_bytes(doc: TenderDocument, t: Tender) -> bytes:
-    """Phase 0: demo documents are generated placeholder PDFs; real files come from S3 in Phase 1+."""
+def document_bytes(doc: TenderDocument, t: Tender) -> bytes | None:
+    """The stored PDF; demo documents get a generated placeholder; None = only on the portal (open doc.url)."""
+    stored = documents.read_file(doc)
+    if stored is not None:
+        return stored
+    if not doc.is_demo:
+        return None
     lines = [
         doc.name,
         f"Tender: {t.title[:90]}",
@@ -421,10 +427,59 @@ def documents_zip(tender_id: uuid.UUID, user: CurrentUser, db: DB) -> Response:
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
         for d in t.documents:
+            data = document_bytes(d, t)
+            if data is None:
+                continue
             name = re.sub(r"[^\w.\- ]+", "_", d.name)
-            zf.writestr(name if name.lower().endswith(".pdf") else name + ".pdf", document_bytes(d, t))
+            zf.writestr(name if name.lower().endswith(".pdf") else name + ".pdf", data)
     safe = re.sub(r"[^\w\-]+", "_", t.ref_no or str(t.id))[:60]
     return Response(buf.getvalue(), media_type="application/zip", headers={"Content-Disposition": f'attachment; filename="{safe}_documents.zip"'})
+
+
+UPLOAD_KINDS = {"nit", "boq", "corrigendum", "bid_doc", "other"}
+
+
+@router.post("/{tender_id}/documents", response_model=TenderDocumentOut, status_code=201)
+def upload_document(
+    tender_id: uuid.UUID, request: Request, user: Editor, db: DB, background: BackgroundTasks,
+    file: Annotated[UploadFile, File()], kind: Annotated[str, Form()] = "other",
+) -> TenderDocumentOut:
+    """Upload a tender PDF (e.g. downloaded from a state portal, where downloads need a CAPTCHA). Its text is read
+    in the background: PDF text first, OCR for scanned pages."""
+    t = _get_tender(db, tender_id, user.org_id)
+    if kind not in UPLOAD_KINDS:
+        raise ApiError(422, f"kind must be one of {', '.join(sorted(UPLOAD_KINDS))}", "validation_error")
+    data = file.file.read(documents.MAX_BYTES + 1)
+    if len(data) > documents.MAX_BYTES:
+        raise ApiError(413, f"The file is larger than {documents.MAX_BYTES // (1024 * 1024)} MB", "file_too_large")
+    if not data.lstrip()[:5].startswith(b"%PDF"):
+        raise ApiError(422, "Only PDF files can be uploaded", "not_a_pdf")
+    name = re.sub(r"[\\/:*?\"<>|]+", "_", (file.filename or "document.pdf").strip())[:300] or "document.pdf"
+    doc = TenderDocument(org_id=t.org_id, tender_id=t.id, name=name, kind=kind, url="", size_bytes=len(data), is_demo=t.is_demo,
+                         text_status="pending")
+    db.add(doc)
+    db.flush()
+    documents.store(doc, data)
+    audit(db, user, "document.upload", "tender", t.id, {"document": str(doc.id), "name": name, "bytes": len(data)}, request)
+    db.commit()
+    try:
+        from app.workers.tasks import read_document
+
+        read_document.apply_async(args=[str(doc.id)], retry=False)
+    except Exception:  # noqa: BLE001 - no job queue (e.g. local dev without Redis): read it in this process
+        background.add_task(_read_in_process, doc.id)
+    return TenderDocumentOut.model_validate(doc)
+
+
+def _read_in_process(doc_id: uuid.UUID) -> None:
+    from app.core.db import SessionLocal
+
+    with SessionLocal() as db:
+        doc = db.get(TenderDocument, doc_id)
+        data = documents.read_file(doc) if doc else None
+        if doc is not None and data is not None:
+            documents.extract(db, doc, data)
+            db.commit()
 
 
 @router.get("/{tender_id}/export.xlsx", response_class=Response)

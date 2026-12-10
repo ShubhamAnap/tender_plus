@@ -47,6 +47,8 @@ class Settings(BaseSettings):
     redis_url: str = "redis://localhost:6380/0"
     fernet_key: str = ""  # empty = derived from JWT_SECRET
     anthropic_api_key: str = ""  # optional, Phase 3 document AI
+    documents_dir: str = str(API_DIR / "data" / "documents")  # tender PDFs; Docker: a volume shared by api + worker
+    tesseract_cmd: str = ""  # OCR for scanned pages; empty = `tesseract` on PATH (installed in the Docker image)
     cors_origins: str = ""  # extra origins; APP_URL and local dev ports are always allowed
 
     access_token_minutes: int = 15

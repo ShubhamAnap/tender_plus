@@ -4,7 +4,7 @@ import uuid
 from datetime import date, datetime
 from typing import Any, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 from app.schemas.common import ORM, UserMini
 
@@ -82,7 +82,20 @@ class TenderDocumentOut(ORM):
     pages: int | None
     size_bytes: int | None
     text_extracted: bool
+    text_status: str  # pending|done|no_file|needs_ocr|failed
+    ocr_pages: int = 0
+    text_error: str | None = None
+    has_file: bool = False
     created_at: datetime
+
+    @model_validator(mode="before")
+    @classmethod
+    def _has_file(cls, v: Any) -> Any:
+        if hasattr(v, "storage_key"):
+            return {**{k: getattr(v, k) for k in ("id", "name", "kind", "url", "pages", "size_bytes", "text_extracted", "text_status",
+                                                  "ocr_pages", "text_error", "created_at")},
+                    "has_file": bool(v.storage_key) or bool(getattr(v, "is_demo", False))}
+        return v
 
 
 class CorrigendumOut(ORM):

@@ -27,6 +27,8 @@ celery_app.conf.update(
         # State NIC portals (GePNIC): every 4 hours; each portal is walked organisation by organisation at ≤1 req/s.
         "crawl-gepnic": {"task": "crawl.scheduled", "schedule": crontab(minute=40, hour="1-23/4"), "args": ("gepnic",)},
         # Agency websites (JREDA, SECI, UPNEDA, custom sources): one list page each, twice a day.
+        # Tender documents: download direct PDF links and read text (OCR for scans) — every 20 minutes, 30 at a time.
+        "documents-pending": {"task": "documents.pending", "schedule": crontab(minute="5,25,45")},
         "crawl-agencies": {"task": "crawl.scheduled", "schedule": crontab(minute=10, hour="9,17"), "args": ("html_list",)},
     },
 )

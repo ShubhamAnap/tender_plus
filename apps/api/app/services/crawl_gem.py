@@ -19,7 +19,7 @@ from app.core.config import IST
 from app.models import BidTracking, CrawlRun, ExtractedFields, SourcePortal, Tender, TenderDocument
 from app.scrapers.apify import ApifyConfig, build_input, item_to_bid, run_actor
 from app.scrapers.gem_client import GemClient, GemError
-from app.services import crawl_guard
+from app.services import crawl_guard, documents
 from app.services.crawl_guard import GUARD_ERRORS, CrawlStopped, BudgetExceeded
 from app.scrapers.gem_parse import GemBid, bid_from_doc, has_bid_details, parse_bid_pdf_text, parse_result_html, pdf_text
 from app.services import settings_store
@@ -166,7 +166,12 @@ def fetch_details(db: Session, portal: SourcePortal, gem: GemClient, log: RunLog
                 log.errors += 1
                 continue
             text, pages = pdf_text(body)
-            apply_details(db, portal, t, parse_bid_pdf_text(text), text, pages, len(body))
+            doc = apply_details(db, portal, t, parse_bid_pdf_text(text), text, pages, len(body))
+            try:  # keep the PDF and its page text (Phase 3); a storage/OCR problem must not lose the parsed fields
+                with db.begin_nested():
+                    documents.save_and_extract(db, doc, body)
+            except Exception as exc:  # noqa: BLE001
+                doc.text_status, doc.text_error = "failed", f"Could not keep the file ({exc.__class__.__name__})"
             done += 1
         except (GemError, *GUARD_ERRORS):
             raise
@@ -179,7 +184,7 @@ def fetch_details(db: Session, portal: SourcePortal, gem: GemClient, log: RunLog
     log(f"Read {done} bid document(s) for EMD, value, state and eligibility")
 
 
-def apply_details(db: Session, portal: SourcePortal, t: Tender, d: dict[str, Any], text: str, pages: int, size: int) -> None:
+def apply_details(db: Session, portal: SourcePortal, t: Tender, d: dict[str, Any], text: str, pages: int, size: int) -> TenderDocument:
     buyer_name = d.get("organisation") or (t.buyer.name if t.buyer else None)
     if buyer_name:
         buyer = find_or_create_buyer(db, t.org_id, buyer_name, d.get("ministry"), d.get("department"), d.get("state"))
@@ -194,8 +199,9 @@ def apply_details(db: Session, portal: SourcePortal, t: Tender, d: dict[str, Any
     if d.get("bid_end_at"):
         data["bid_end_at"] = d["bid_end_at"]
     upsert_tender(db, portal, t.portal_tender_id, data)
-    db.add(TenderDocument(org_id=t.org_id, tender_id=t.id, name=f"GeM bid document {t.ref_no}.pdf", kind="bid_doc", url=t.source_url,
-                          pages=pages, size_bytes=size, text_extracted=True, is_demo=False))
+    doc = TenderDocument(org_id=t.org_id, tender_id=t.id, name=f"GeM bid document {t.ref_no}.pdf", kind="bid_doc", url=t.source_url,
+                         pages=pages, size_bytes=size, text_extracted=True, is_demo=False)
+    db.add(doc)
     ef = db.scalar(select(ExtractedFields).where(ExtractedFields.tender_id == t.id))
     if ef is None:
         ef = ExtractedFields(org_id=t.org_id, tender_id=t.id, is_demo=False)
@@ -224,6 +230,7 @@ def apply_details(db: Session, portal: SourcePortal, t: Tender, d: dict[str, Any
         ef.page_refs = {}
         ef.confidence = 0.95
         ef.model = "gem-bid-document"
+    return doc
 
 
 # ---------------------------------------------------------------- step 3: results

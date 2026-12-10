@@ -102,3 +102,33 @@ def crawl_scheduled(family: str = "gem") -> list[str]:
             crawl_portal.delay(str(p.id), str(cr.id))
             queued.append(p.code)
     return queued
+
+
+@celery_app.task(name="documents.read", soft_time_limit=1800, time_limit=1900)
+def read_document(document_id: str) -> str:
+    """Read one stored document (uploaded on the tender page): text + OCR of scanned pages."""
+    import uuid as _uuid
+
+    from app.models import TenderDocument
+    from app.services import documents
+
+    with SessionLocal() as db:
+        doc = db.get(TenderDocument, _uuid.UUID(document_id))
+        if doc is None:
+            return "missing"
+        data = documents.read_file(doc)
+        if data is None:
+            doc.text_status, doc.text_error = "failed", "The stored file is missing; upload it again"
+        else:
+            documents.extract(db, doc, data)
+        db.commit()
+        return doc.text_status
+
+
+@celery_app.task(name="documents.pending", soft_time_limit=1800, time_limit=1900)
+def read_pending_documents() -> dict[str, int]:
+    """Beat: download direct PDF links (agency sites) and read documents still waiting for text."""
+    from app.services import documents
+
+    with SessionLocal() as db:
+        return documents.process_pending(db)
