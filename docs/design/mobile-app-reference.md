@@ -1,8 +1,9 @@
 # Mobile app design reference (from the owner, 2026-12-10)
 
 The owner shared three mockup boards of the EnerTech "Tender Alert & Web Scraper" mobile app and asked that the
-mobile app (Phase 7) and UI/UX work follow them. **Save the original images next to this file**
-(`docs/design/mobile-ref-1.png`, `-2.png`, `-3.png`) — this note describes them so the intent is never lost.
+mobile app (Phase 7) and UI/UX work follow them. The original images are next to this file:
+`EnerTech Tender App UI Storyboard.png`, `EnerTech Tender Intelligence App Mockup.png`,
+`EnerTech TenderAlert App Showcase.png`. This note describes them so the intent is never lost.
 
 ## Look and feel
 - Deep navy header band (≈ #0B2A5B → #12357A) with white title text, back arrow left, search / share / bookmark icons right.
