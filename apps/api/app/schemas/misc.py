@@ -460,4 +460,8 @@ class SmtpTestIn(BaseModel):
     to: EmailStr
 
 
+class GoogleConnectOut(BaseModel):
+    url: str
+
+
 __all__ = ["UserMini"]

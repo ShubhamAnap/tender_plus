@@ -26,6 +26,10 @@ DEFAULTS: dict[str, dict[str, Any]] = {
     },
     "keywords": DEFAULT_DICTIONARY,
     "integrations": {
+        "google_client_id": "",  # Gmail sending (Connect Gmail); secret + refresh token are encrypted
+        "google_client_secret": "",
+        "google_refresh_token": "",
+        "google_email": "",  # the connected account, shown in the UI
         "smtp_host": "",
         "smtp_port": None,
         "smtp_user": "",
@@ -46,7 +50,7 @@ DEFAULTS: dict[str, dict[str, Any]] = {
     },
 }
 
-SECRET_FIELDS = {"integrations": {"smtp_password", "anthropic_api_key", "apify_token", "whatsapp_api_key"}}
+SECRET_FIELDS = {"integrations": {"smtp_password", "anthropic_api_key", "apify_token", "whatsapp_api_key", "google_client_secret", "google_refresh_token"}}
 
 
 def _row(db: Session, org_id: uuid.UUID, key: str) -> AppSetting | None:

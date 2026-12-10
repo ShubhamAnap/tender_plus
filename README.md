@@ -110,8 +110,6 @@ The browser and the mobile app both reach the API at `https://<your-domain>/api`
    | `DATABASE_URL` | the database's internal URL from step 3 |
    | `JWT_SECRET` | a random string of 32+ characters, e.g. `python -c "import secrets; print(secrets.token_urlsafe(48))"` |
    | `APP_URL` | `https://tenders.yourdomain.com` |
-   | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REFRESH_TOKEN` | from *Gmail sending* below |
-   | `MAIL_FROM` | the Gmail address you authorised, e.g. `TenderPulse <tenders@yourdomain.com>` |
 
 6. **Deploy.** The first build takes about 5 minutes.
 7. **First admin.** Coolify → app → *Terminal* → container `api`:
@@ -125,29 +123,24 @@ The browser and the mobile app both reach the API at `https://<your-domain>/api`
 To redeploy, push to the branch and click *Redeploy*, or turn on Coolify's auto-deploy webhook.
 The demo-login hint on the sign-in page only appears on `localhost`.
 
-### Gmail sending (Google OAuth)
+### E-mail: Connect Gmail (in the app)
 
-Alerts, reminders, invites and password resets are sent through the Gmail API. Nothing is stored except one refresh
-token, and the only permission is "send e-mail". Do this once, on your own computer:
+Alerts, reminders, invites and password resets go out through the Gmail API. Set it up in the app as an admin:
+**Settings → Integrations → E-mail → Connect Gmail**. The screen walks through it:
 
-1. [Google Cloud console](https://console.cloud.google.com) → create a project (e.g. *TenderPulse*).
-2. *APIs & Services → Library* → enable **Gmail API**.
-3. *Google Auth Platform → Branding / Audience* (the OAuth consent screen):
-   - Google Workspace account: choose **Internal**. No review, and tokens don't expire.
-   - Personal @gmail.com: choose **External**, add yourself as a user, then click **Publish app**.
-     In "Testing" mode Google expires the token after 7 days. On sign-in, the "app isn't verified" warning is
-     expected for your own app: *Advanced → Continue*.
-4. *Credentials → Create credentials → OAuth client ID* → type **Desktop app**. Copy the client ID and secret.
-5. Put them in your local `.env` as `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`, then run:
-   ```powershell
-   cd apps/api; .\.venv\Scripts\python.exe -m seed.google_auth
-   ```
-   Sign in with the account the e-mails should come from. The script prints `GOOGLE_REFRESH_TOKEN=…`.
-6. In Coolify, set all three `GOOGLE_*` values and a matching `MAIL_FROM`, then redeploy.
-   Test it from *Settings → Integrations → Send test*.
+1. In [Google Cloud](https://console.cloud.google.com), create a project, then:
+   - Enable the **Gmail API**.
+   - On the consent screen, set the audience to **External** and click **Publish app**. Google Workspace can choose **Internal** instead.
+     In "Testing" mode Google stops the connection after 7 days.
+2. Go to *Clients → Create client → **Web application***. Under *Authorised redirect URIs*, paste the address the screen shows:
+   `https://<your-domain>/api/settings/integrations/google/callback`.
+3. Paste the client ID and secret into the screen and click **Connect Gmail**. Sign in with the account mail should come from.
+   On the "app isn't verified" warning, choose *Advanced → Continue*; this is expected for your own app.
+4. Click **Send test**.
 
-Keep `GOOGLE_REFRESH_TOKEN` empty in your local `.env` and local mail keeps going to Mailpit.
-Gmail's daily sending limit: about 2,000 for Workspace and 500 for personal accounts.
+Only the "send e-mail" permission is requested. The client secret and Google's token are stored encrypted in the database.
+An SMTP server entered on the same screen takes priority over Gmail.
+Gmail's daily sending limit is about 2,000 for Workspace and 500 for personal accounts.
 
 **Mobile app (same API, same database).** A native client sends the header `X-Client: mobile` with `/auth/login` and `/auth/refresh`.
 It then receives `refresh_token` in the JSON body instead of a browser cookie, and sends it back in the body of `/auth/refresh`.
@@ -157,7 +150,6 @@ It then receives `refresh_token` in the JSON body instead of a browser cookie, a
 ```powershell
 python -m seed.wipe_demo                 # (apps/api) remove all DEMO rows
 python -m seed.create_admin <email> <name> <password>   # (apps/api) create or reset a real admin
-python -m seed.google_auth               # (apps/api) one-time: get the Gmail refresh token
 pnpm gen:api                             # regenerate packages/api-client types from the running API
 docker compose down                      # stop local services (add -v to delete data volumes)
 ```

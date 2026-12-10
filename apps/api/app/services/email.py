@@ -1,33 +1,31 @@
 """E-mail sending with Jinja2 templates.
 
-Live: the Gmail API with a Google OAuth refresh token (GOOGLE_* settings).
-Local dev: SMTP to Mailpit. An SMTP server saved in Settings -> Integrations overrides both.
+Which mail route is used, first match wins:
+1. An SMTP server saved in Settings -> Integrations.
+2. The Gmail account connected in Settings -> Integrations ("Connect Gmail").
+3. GOOGLE_* in the server environment (headless alternative, see seed/google_auth.py).
+4. SMTP from the environment: Mailpit in local development.
 """
 
 from __future__ import annotations
 
-import base64
+import logging
 import smtplib
-import threading
-import time
 from email.message import EmailMessage
 from email.utils import formataddr, parseaddr
 from pathlib import Path
 from typing import Any
 
-import httpx
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 
-from app.core.config import Settings, get_settings
+from app.core.config import DEFAULT_ORG_ID, get_settings
+from app.services import gmail
 from app.services.formatting import days_left, inr_full, inr_short, ist
+from app.services.gmail import MailError
 
-GOOGLE_TOKEN_URL = "https://oauth2.googleapis.com/token"
-GMAIL_SEND_URL = "https://gmail.googleapis.com/gmail/v1/users/me/messages/send"
+__all__ = ["MailError", "mail_config", "render", "send_email"]
 
-
-class MailError(OSError):
-    """Any failure to send. Subclasses OSError so callers' existing `except OSError` keeps working."""
-
+log = logging.getLogger(__name__)
 
 TEMPLATES = Path(__file__).resolve().parents[1] / "templates" / "email"
 
@@ -43,22 +41,54 @@ def render(template: str, **ctx: Any) -> str:
     return _env.get_template(template).render(app_url=s.app_url, **ctx)
 
 
-def send_email(
-    to: list[str],
-    subject: str,
-    html: str,
-    smtp_override: dict[str, Any] | None = None,
-) -> None:
+def _org_integrations() -> dict[str, Any]:
+    """Mail settings saved in the app (decrypted). Empty if the database is unreachable."""
+    from app.core.db import SessionLocal
+    from app.services import settings_store as store
+
+    try:
+        with SessionLocal() as db:
+            raw = store.get_raw(db, DEFAULT_ORG_ID, "integrations")
+            out = {k: raw.get(k) for k in ("smtp_host", "smtp_port", "smtp_user", "mail_from", "google_client_id", "google_email")}
+            for k in ("smtp_password", "google_client_secret", "google_refresh_token"):
+                out[k] = store.get_secret(db, DEFAULT_ORG_ID, "integrations", k)
+            return out
+    except Exception:  # noqa: BLE001 - never let a settings lookup break sending
+        log.warning("Could not read mail settings from the database; using server settings", exc_info=True)
+        return {}
+
+
+def mail_config() -> dict[str, Any]:
+    """The route the next e-mail will take: {"via": "smtp" | "gmail", ...}."""
     s = get_settings()
-    cfg = {
-        "host": s.smtp_host,
-        "port": s.smtp_port,
-        "user": s.smtp_user,
-        "password": s.smtp_password,
-        "from": s.mail_from,
-    }
-    override = {k: v for k, v in (smtp_override or {}).items() if v}
-    cfg.update(override)
+    org = _org_integrations()
+    if org.get("smtp_host"):
+        cfg: dict[str, Any] = {
+            "via": "smtp", "host": org["smtp_host"], "port": org.get("smtp_port") or 587,
+            "user": org.get("smtp_user") or "", "password": org.get("smtp_password") or "",
+        }
+    elif org.get("google_client_id") and org.get("google_client_secret") and org.get("google_refresh_token"):
+        cfg = {
+            "via": "gmail", "client_id": org["google_client_id"], "client_secret": org["google_client_secret"],
+            "refresh_token": org["google_refresh_token"], "account": org.get("google_email"),
+        }
+    elif s.use_gmail:
+        cfg = {
+            "via": "gmail", "client_id": s.google_client_id, "client_secret": s.google_client_secret,
+            "refresh_token": s.google_refresh_token, "account": None,
+        }
+    else:
+        cfg = {"via": "smtp", "host": s.smtp_host, "port": s.smtp_port, "user": s.smtp_user, "password": s.smtp_password}
+    default_from = s.mail_from
+    if cfg["via"] == "gmail" and cfg.get("account"):
+        default_from = f"TenderPulse <{cfg['account']}>"
+    cfg["from"] = org.get("mail_from") or default_from
+    return cfg
+
+
+def send_email(to: list[str], subject: str, html: str) -> None:
+    s = get_settings()
+    cfg = mail_config()
     msg = EmailMessage()
     name, addr = parseaddr(str(cfg["from"]))
     msg["From"] = formataddr((name or "TenderPulse", addr or "alerts@example.com"))
@@ -66,71 +96,14 @@ def send_email(
     msg["Subject"] = subject
     msg.set_content("This e-mail needs an HTML-capable client. Open TenderPulse: " + s.app_url)
     msg.add_alternative(html, subtype="html")
-    if s.use_gmail and not override.get("host"):
-        _send_gmail(msg, s)
+    if cfg["via"] == "gmail":
+        gmail.send(msg, cfg["client_id"], cfg["client_secret"], cfg["refresh_token"])
         return
-    with smtplib.SMTP(str(cfg["host"]), int(cfg["port"]), timeout=15) as smtp:
-        if cfg.get("user"):
-            smtp.starttls()
-            smtp.login(str(cfg["user"]), str(cfg["password"]))
-        smtp.send_message(msg)
-
-
-# --- Gmail API ---------------------------------------------------------------------------------
-
-_token_lock = threading.Lock()
-_token: dict[str, Any] = {"value": "", "expires": 0.0}
-
-
-def _google_error(resp: httpx.Response) -> str:
     try:
-        body = resp.json()
-    except ValueError:
-        return resp.text[:200]
-    err = body.get("error")
-    if isinstance(err, dict):  # Gmail API shape
-        return str(err.get("message") or err)
-    return str(body.get("error_description") or err or body)[:200]
-
-
-def _access_token(s: Settings, force: bool = False) -> str:
-    with _token_lock:
-        if not force and _token["value"] and time.time() < _token["expires"] - 60:
-            return str(_token["value"])
-        try:
-            resp = httpx.post(
-                GOOGLE_TOKEN_URL,
-                data={
-                    "client_id": s.google_client_id,
-                    "client_secret": s.google_client_secret,
-                    "refresh_token": s.google_refresh_token,
-                    "grant_type": "refresh_token",
-                },
-                timeout=15,
-            )
-        except httpx.HTTPError as exc:
-            raise MailError(f"Could not reach Google: {exc}") from exc
-        if resp.status_code != 200:
-            raise MailError(
-                f"Google refused the refresh token ({_google_error(resp)}). "
-                "Run `python -m seed.google_auth` again and update GOOGLE_REFRESH_TOKEN."
-            )
-        data = resp.json()
-        _token["value"] = data["access_token"]
-        _token["expires"] = time.time() + int(data.get("expires_in", 3600))
-        return str(_token["value"])
-
-
-def _send_gmail(msg: EmailMessage, s: Settings) -> None:
-    raw = base64.urlsafe_b64encode(msg.as_bytes()).decode("ascii")
-    for attempt in (1, 2):
-        token = _access_token(s, force=attempt == 2)
-        try:
-            resp = httpx.post(GMAIL_SEND_URL, json={"raw": raw}, headers={"Authorization": f"Bearer {token}"}, timeout=30)
-        except httpx.HTTPError as exc:
-            raise MailError(f"Could not reach Gmail: {exc}") from exc
-        if resp.status_code == 401 and attempt == 1:
-            continue  # access token expired early; refresh once and retry
-        if resp.status_code >= 300:
-            raise MailError(f"Gmail API error {resp.status_code}: {_google_error(resp)}")
-        return
+        with smtplib.SMTP(str(cfg["host"]), int(cfg["port"]), timeout=15) as smtp:
+            if cfg.get("user"):
+                smtp.starttls()
+                smtp.login(str(cfg["user"]), str(cfg["password"]))
+            smtp.send_message(msg)
+    except smtplib.SMTPException as exc:
+        raise MailError(f"SMTP error: {exc}") from exc

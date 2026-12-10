@@ -1,4 +1,6 @@
-"""One-time setup: get a Google refresh token so TenderPulse can send e-mail through Gmail.
+"""Headless alternative to Settings -> Integrations -> "Connect Gmail" (the normal way).
+
+Gets a Google refresh token for the GOOGLE_* server environment variables.
 
 Run on your own computer (it opens a browser), from apps/api:
 
@@ -21,7 +23,7 @@ from urllib.parse import parse_qs, urlencode, urlparse
 import httpx
 
 from app.core.config import get_settings
-from app.services.email import GOOGLE_TOKEN_URL
+from app.services.gmail import GOOGLE_TOKEN_URL
 
 AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth"
 SCOPE = "https://www.googleapis.com/auth/gmail.send"

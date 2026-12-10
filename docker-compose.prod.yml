@@ -25,10 +25,6 @@ services:
       DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL to the Coolify PostgreSQL internal URL}
       JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET to a random string of 32+ characters}
       APP_URL: ${APP_URL:?Set APP_URL to the public https address, e.g. https://tenders.example.com}
-      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
-      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
-      GOOGLE_REFRESH_TOKEN: ${GOOGLE_REFRESH_TOKEN:-}
-      MAIL_FROM: ${MAIL_FROM:-TenderPulse <alerts@example.com>}
       REDIS_URL: redis://redis:6379/0
     depends_on:
       redis:
@@ -48,10 +44,6 @@ services:
       DATABASE_URL: ${DATABASE_URL}
       JWT_SECRET: ${JWT_SECRET}
       APP_URL: ${APP_URL}
-      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
-      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
-      GOOGLE_REFRESH_TOKEN: ${GOOGLE_REFRESH_TOKEN:-}
-      MAIL_FROM: ${MAIL_FROM:-TenderPulse <alerts@example.com>}
       REDIS_URL: redis://redis:6379/0
     healthcheck:
       disable: true

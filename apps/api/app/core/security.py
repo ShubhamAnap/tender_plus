@@ -56,6 +56,11 @@ def create_reset_token(user_id: uuid.UUID, token_version: int) -> str:
     return _create_token(str(user_id), "reset", timedelta(hours=1), {"tv": token_version})
 
 
+def create_oauth_state(user_id: uuid.UUID) -> str:
+    """Signed, 10-minute state for the Google "Connect Gmail" redirect (CSRF protection)."""
+    return _create_token(str(user_id), "oauth_state", timedelta(minutes=10))
+
+
 def decode_token(token: str, kind: str) -> dict[str, Any]:
     payload = jwt.decode(token, get_settings().jwt_secret, algorithms=[ALGO])
     if payload.get("type") != kind:

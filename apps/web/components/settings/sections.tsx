@@ -2,7 +2,7 @@
 
 import type { AuditOut, Page, SettingOut, UserOut } from "@tenderpulse/api-client";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { KeyRound, Lock, Plus, Send, Trash2, X } from "lucide-react";
+import { CheckCircle2, ChevronRight, Copy, KeyRound, Lock, Mail, Plus, RefreshCw, Send, Trash2, Unplug, X } from "lucide-react";
 import { useTheme } from "next-themes";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -624,8 +624,163 @@ export function TeamSection() {
 
 /* ---------------- Integrations ---------------- */
 
-type Integrations = Record<string, string | number | null>;
-const SECRET = new Set(["smtp_password", "anthropic_api_key", "apify_token", "whatsapp_api_key"]);
+type Integrations = Record<string, string | number | boolean | null>;
+const SECRET = new Set(["smtp_password", "anthropic_api_key", "apify_token", "whatsapp_api_key", "google_client_secret"]);
+const READ_ONLY = new Set(["mail_via", "mail_from_effective", "google_connected", "google_redirect_uri", "google_email", "google_refresh_token"]);
+
+const MAIL_VIA: Record<string, { label: string; tone: "success" | "info" | "warning" }> = {
+  gmail_app: { label: "Gmail (connected here)", tone: "success" },
+  gmail_server: { label: "Gmail (server settings)", tone: "success" },
+  smtp_app: { label: "Your SMTP server", tone: "info" },
+  smtp_server: { label: "Not set up: server default", tone: "warning" },
+};
+
+function CopyField({ id, value }: { id: string; value: string }) {
+  return (
+    <div className="flex gap-2">
+      <Input id={id} readOnly value={value} className="font-mono text-sm" onFocus={(e) => e.currentTarget.select()} />
+      <Button
+        variant="secondary"
+        size="icon"
+        aria-label="Copy"
+        onClick={() => navigator.clipboard.writeText(value).then(() => toast.success("Copied"))}
+      >
+        <Copy />
+      </Button>
+    </div>
+  );
+}
+
+function GmailConnect({ v, setV, value }: { v: Integrations; setV: (x: Integrations) => void; value: Integrations }) {
+  const qc = useQueryClient();
+  const connected = Boolean(value.google_connected);
+  const connect = useMutation({
+    mutationFn: async () => {
+      const patch: Dict = {};
+      if (v.google_client_id !== value.google_client_id) patch.google_client_id = String(v.google_client_id ?? "").trim();
+      if (v.google_client_secret !== value.google_client_secret) patch.google_client_secret = String(v.google_client_secret ?? "").trim();
+      if (Object.keys(patch).length) await api.patch(`/settings/integrations`, patch);
+      return api.post<{ url: string }>("/settings/integrations/google/connect");
+    },
+    onSuccess: (r) => window.location.assign(r.url),
+    onError: (e) => toast.error("Could not start Gmail sign-in", { description: errMsg(e) }),
+  });
+  const disconnect = useMutation({
+    mutationFn: () => api.post("/settings/integrations/google/disconnect"),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["settings", "integrations"] });
+      toast.success("Gmail disconnected");
+    },
+    onError: (e) => toast.error(errMsg(e)),
+  });
+  const canConnect = Boolean(String(v.google_client_id ?? "").trim()) && Boolean(value.google_client_secret_set || String(v.google_client_secret ?? "").trim());
+
+  if (connected) {
+    return (
+      <div className="flex flex-col gap-3 rounded-[var(--radius-card)] border border-border bg-muted/40 p-4 sm:flex-row sm:items-center">
+        <div className="flex min-w-0 flex-1 items-center gap-3">
+          <span className="grid size-10 shrink-0 place-items-center rounded-full bg-success-soft text-success-text">
+            <CheckCircle2 className="size-5" />
+          </span>
+          <div className="min-w-0">
+            <p className="font-medium">Gmail connected</p>
+            <p className="truncate text-sm text-muted-foreground">
+              Sending as <span className="text-foreground">{String(value.google_email || "your Google account")}</span>
+            </p>
+          </div>
+        </div>
+        <div className="flex gap-2">
+          <Button variant="secondary" size="sm" loading={connect.isPending} onClick={() => connect.mutate()}>
+            <RefreshCw /> Reconnect
+          </Button>
+          <Button variant="ghost" size="sm" loading={disconnect.isPending} onClick={() => disconnect.mutate()}>
+            <Unplug /> Disconnect
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="rounded-[var(--radius-card)] border border-border p-4">
+      <div className="mb-4 flex items-center gap-3">
+        <span className="grid size-10 shrink-0 place-items-center rounded-full bg-primary-soft text-primary-text">
+          <Mail className="size-5" />
+        </span>
+        <div>
+          <p className="font-medium">Connect Gmail</p>
+          <p className="text-sm text-muted-foreground">Send from your Gmail or Google Workspace account. One-time setup, about 5 minutes.</p>
+        </div>
+      </div>
+      <ol className="flex flex-col gap-4 text-sm">
+        <li className="flex gap-3">
+          <StepNo n={1} />
+          <div className="min-w-0 flex-1">
+            <p className="font-medium">Create a Google OAuth client</p>
+            <p className="mt-0.5 text-muted-foreground">
+              In Google Cloud: create a project, enable the{" "}
+              <a className="text-primary-text underline-offset-4 hover:underline" href="https://console.cloud.google.com/apis/library/gmail.googleapis.com" target="_blank" rel="noreferrer">
+                Gmail API
+              </a>
+              , set the consent screen audience to <b>External</b> and click <b>Publish app</b>, then go to{" "}
+              <a className="text-primary-text underline-offset-4 hover:underline" href="https://console.cloud.google.com/auth/clients" target="_blank" rel="noreferrer">
+                Clients → Create client
+              </a>{" "}
+              and choose <b>Web application</b>.
+            </p>
+          </div>
+        </li>
+        <li className="flex gap-3">
+          <StepNo n={2} />
+          <div className="min-w-0 flex-1">
+            <Label htmlFor="g-redirect">Paste this as the “Authorised redirect URI”</Label>
+            <CopyField id="g-redirect" value={String(value.google_redirect_uri ?? "")} />
+          </div>
+        </li>
+        <li className="flex gap-3">
+          <StepNo n={3} />
+          <div className="grid min-w-0 flex-1 gap-3 sm:grid-cols-2">
+            <Field label="Client ID" htmlFor="g-cid">
+              <Input
+                id="g-cid"
+                autoComplete="off"
+                spellCheck={false}
+                placeholder="1234…apps.googleusercontent.com"
+                value={String(v.google_client_id ?? "")}
+                onChange={(e) => setV({ ...v, google_client_id: e.target.value })}
+              />
+            </Field>
+            <Field label="Client secret" htmlFor="g-secret" hint={value.google_client_secret_set ? "Saved (encrypted). Leave it to keep it." : "Stored encrypted."}>
+              <Input
+                id="g-secret"
+                type="password"
+                autoComplete="new-password"
+                placeholder="GOCSPX-…"
+                value={String(v.google_client_secret ?? "")}
+                onChange={(e) => setV({ ...v, google_client_secret: e.target.value })}
+              />
+            </Field>
+          </div>
+        </li>
+        <li className="flex gap-3">
+          <StepNo n={4} />
+          <div className="flex-1">
+            <Button variant="primary" loading={connect.isPending} disabled={!canConnect} onClick={() => connect.mutate()}>
+              <Mail /> Connect Gmail
+            </Button>
+            <p className="mt-1.5 text-xs text-muted-foreground">
+              Google asks you to sign in. If it says “Google hasn’t verified this app”, that is expected for your own app: choose Advanced → Continue.
+            </p>
+          </div>
+        </li>
+      </ol>
+    </div>
+  );
+}
+
+function StepNo({ n }: { n: number }) {
+  return <span className="num grid size-6 shrink-0 place-items-center rounded-full bg-muted text-xs font-semibold text-muted-foreground">{n}</span>;
+}
 
 export function IntegrationsSection() {
   const { user } = useAuth();
@@ -635,10 +790,19 @@ export function IntegrationsSection() {
   useEffect(() => {
     if (value) setV({ ...value });
   }, [value]);
+  // back from Google: ?gmail=connected | error&reason=…
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const result = params.get("gmail");
+    if (!result) return;
+    if (result === "connected") toast.success("Gmail connected", { description: "Send a test e-mail to check it." });
+    else toast.error("Could not connect Gmail", { description: params.get("reason") ?? undefined, duration: 10000 });
+    window.history.replaceState(null, "", `${window.location.pathname}?section=integrations`);
+  }, []);
   const test = useMutation({
     mutationFn: () => api.post<{ message?: string }>("/settings/integrations/test-smtp", { to }),
-    onSuccess: (r) => toast.success("Test e-mail sent", { description: r.message ?? "Check the inbox (Mailpit in development: localhost:8025)" }),
-    onError: (e) => toast.error(errMsg(e)),
+    onSuccess: (r) => toast.success("Test e-mail sent", { description: r.message }),
+    onError: (e) => toast.error("Test e-mail failed", { description: errMsg(e), duration: 10000 }),
   });
   if (q.isError) return <ErrorState error={q.error} onRetry={() => q.refetch()} />;
   if (!value) return <Skeleton className="h-64" />;
@@ -646,25 +810,36 @@ export function IntegrationsSection() {
     <Field label={label} htmlFor={`int-${k}`} hint={opts.hint ?? (SECRET.has(k) ? "Stored encrypted. Leave the masked value to keep it." : undefined)}>
       <Input
         id={`int-${k}`}
+        name={`int-${k}`}
         type={opts.type ?? (SECRET.has(k) ? "password" : "text")}
-        autoComplete="off"
+        autoComplete={SECRET.has(k) ? "new-password" : "off"}
         placeholder={opts.placeholder}
-        value={v[k] ?? ""}
+        value={String(v[k] ?? "")}
         onChange={(e) => setV({ ...v, [k]: opts.type === "number" ? (e.target.value ? Number(e.target.value) : null) : e.target.value })}
       />
     </Field>
   );
   // only send fields that changed, so masked secrets are never echoed back as new values
-  const changed = Object.fromEntries(Object.entries(v).filter(([k, x]) => x !== value[k]));
+  const changed = Object.fromEntries(Object.entries(v).filter(([k, x]) => !READ_ONLY.has(k) && !k.endsWith("_set") && x !== value[k]));
+  const via = MAIL_VIA[String(value.mail_via)] ?? MAIL_VIA.smtp_server;
   return (
     <div className="flex flex-col gap-6">
-      <Section title="E-mail" description="Sent through Gmail using the server's Google sign-in. Fill in the SMTP fields only to use a different mail server instead.">
+      <Section title="E-mail" description="Alerts, deadline reminders, invites and password resets.">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+          <span className="text-muted-foreground">Sending via</span>
+          <Badge tone={via.tone}>{via.label}</Badge>
+          {value.mail_via !== "smtp_server" && (
+            <span className="min-w-0 truncate text-muted-foreground">
+              from <span className="text-foreground">{String(value.mail_from_effective ?? "")}</span>
+            </span>
+          )}
+        </div>
+        <GmailConnect v={v} setV={setV} value={value} />
         <div className="grid gap-4 sm:grid-cols-2">
-          {field("smtp_host", "SMTP host", { placeholder: "smtp.example.com" })}
-          {field("smtp_port", "Port", { type: "number", placeholder: "587" })}
-          {field("smtp_user", "Username")}
-          {field("smtp_password", "Password")}
-          {field("mail_from", "From address", { placeholder: "TenderPulse <alerts@enertech.in>" })}
+          {field("mail_from", "From name and address", {
+            placeholder: value.google_email ? `TenderPulse <${String(value.google_email)}>` : "TenderPulse <alerts@yourcompany.com>",
+            hint: "Optional. With Gmail, use the connected address (or one of its aliases).",
+          })}
         </div>
         <div className="flex max-w-md items-end gap-2">
           <Field label="Send a test e-mail to" htmlFor="tt" className="flex-1">
@@ -674,6 +849,19 @@ export function IntegrationsSection() {
             <Send /> Send test
           </Button>
         </div>
+        <details className="group rounded-[var(--radius-card)] border border-border" open={Boolean(value.smtp_host)}>
+          <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-3 text-sm font-medium [&::-webkit-details-marker]:hidden">
+            <ChevronRight className="size-4 transition-transform group-open:rotate-90" />
+            Use your own SMTP server instead
+            <span className="font-normal text-muted-foreground">(optional, takes priority over Gmail)</span>
+          </summary>
+          <div className="grid gap-4 border-t border-border p-4 sm:grid-cols-2">
+            {field("smtp_host", "SMTP host", { placeholder: "smtp.example.com" })}
+            {field("smtp_port", "Port", { type: "number", placeholder: "587" })}
+            {field("smtp_user", "Username")}
+            {field("smtp_password", "Password")}
+          </div>
+        </details>
       </Section>
       <Section title="AI & data providers" description="Paid services are only used after you add a key here.">
         <div className="grid gap-4 sm:grid-cols-2">

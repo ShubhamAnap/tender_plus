@@ -18,7 +18,7 @@ DEFAULT_ORG_ID = uuid.UUID("00000000-0000-0000-0000-000000000001")
 
 
 class Settings(BaseSettings):
-    """Only DATABASE_URL, JWT_SECRET, APP_URL, MAIL_FROM and GOOGLE_* need setting. Everything else has a safe default."""
+    """Only DATABASE_URL, JWT_SECRET and APP_URL need setting. Everything else has a safe default."""
 
     model_config = SettingsConfigDict(
         env_file=(str(REPO_ROOT / ".env"), str(API_DIR / ".env")),
@@ -31,8 +31,9 @@ class Settings(BaseSettings):
     jwt_secret: str = "change-me"
     app_url: str = "http://localhost:3200"
 
-    # Outgoing e-mail goes through the Gmail API when all three GOOGLE_* values are set
-    # (get the refresh token once with `python -m seed.google_auth`). Otherwise SMTP: Mailpit in local dev.
+    # E-mail is normally set up in the app (Settings -> Integrations -> Connect Gmail).
+    # Optional headless alternative: GOOGLE_* (refresh token via `python -m seed.google_auth`).
+    # Fallback SMTP defaults = Mailpit in local dev.
     google_client_id: str = ""
     google_client_secret: str = ""
     google_refresh_token: str = ""
