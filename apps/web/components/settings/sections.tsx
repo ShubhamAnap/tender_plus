@@ -679,7 +679,7 @@ export function TeamSection() {
 
 type Integrations = Record<string, string | number | boolean | null>;
 const SECRET = new Set(["smtp_password", "anthropic_api_key", "openai_api_key", "apify_token", "whatsapp_api_key", "google_client_secret"]);
-const READ_ONLY = new Set(["mail_via", "mail_from_effective", "google_connected", "google_redirect_uri", "google_email", "google_refresh_token"]);
+const READ_ONLY = new Set(["mail_via", "mail_from_effective", "google_connected", "google_redirect_uri", "google_email", "google_refresh_token", "ai_spent_month_inr", "ai_calls_month"]);
 
 const MAIL_VIA: Record<string, { label: string; tone: "success" | "info" | "warning" }> = {
   gmail_app: { label: "Gmail (connected here)", tone: "success" },
@@ -916,10 +916,41 @@ export function IntegrationsSection() {
           </div>
         </details>
       </Section>
-      <Section title="AI & data providers" description="Paid services are only used after you add a key here.">
-        <div className="grid gap-4 sm:grid-cols-2">
-          {field("openai_api_key", "OpenAI API key", { hint: "Enables AI eligibility extraction (Phase 2). Stored encrypted." })}
+      <Section
+        title="AI document reading (OpenAI, paid)"
+        description="Reads EMD, turnover, experience, dates, warranty and payment terms from tender documents, with page references. Used only with a key, and stops for the month when the budget is spent."
+      >
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+          <span className="text-muted-foreground">This month</span>
+          <Badge tone={Number(value.ai_spent_month_inr ?? 0) >= Number(value.ai_monthly_budget_inr ?? 0) && Number(value.ai_monthly_budget_inr ?? 0) > 0 ? "warning" : "info"}>
+            ₹{Number(value.ai_spent_month_inr ?? 0).toLocaleString("en-IN", { maximumFractionDigits: 2 })} of ₹
+            {Number(value.ai_monthly_budget_inr ?? 0).toLocaleString("en-IN")}
+          </Badge>
+          <span className="text-muted-foreground">{Number(value.ai_calls_month ?? 0)} AI request(s)</span>
         </div>
+        <div className="grid gap-4 sm:grid-cols-2">
+          {field("openai_api_key", "OpenAI API key", { hint: "From platform.openai.com → API keys. Stored encrypted." })}
+          {field("openai_model", "Model", { placeholder: "gpt-4.1-mini", hint: "Any OpenAI chat model with structured (JSON schema) output." })}
+          {field("ai_monthly_budget_inr", "Monthly budget (₹)", { type: "number", placeholder: "1000", hint: "0 switches AI off." })}
+          <Field label="Read new tenders automatically" htmlFor="int-ai-auto" hint="Relevant open tenders, once their documents have been read.">
+            <NativeSelect id="int-ai-auto" value={v.ai_auto_extract === false ? "no" : "yes"} onChange={(e) => setV({ ...v, ai_auto_extract: e.target.value === "yes" })}>
+              <option value="yes">Yes</option>
+              <option value="no">No — only when someone clicks “Extract with AI”</option>
+            </NativeSelect>
+          </Field>
+        </div>
+        <details className="group rounded-[var(--radius-card)] border border-border">
+          <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-3 text-sm font-medium [&::-webkit-details-marker]:hidden">
+            <ChevronRight className="size-4 transition-transform group-open:rotate-90" />
+            Prices for the budget
+            <span className="font-normal text-muted-foreground">(only for a model we don't know the price of)</span>
+          </summary>
+          <div className="grid gap-4 border-t border-border p-4 sm:grid-cols-3">
+            {field("ai_price_in_usd_per_m", "USD per 1M input tokens", { type: "number", placeholder: "0.40" })}
+            {field("ai_price_out_usd_per_m", "USD per 1M output tokens", { type: "number", placeholder: "1.60" })}
+            {field("usd_inr", "₹ per USD", { type: "number", placeholder: "88" })}
+          </div>
+        </details>
       </Section>
       <Section
         title="Apify fallback for GeM (optional, paid)"

@@ -274,6 +274,9 @@ class ExtractedFields(CommonMixin, Base):
     key_dates: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict)
     eligibility_summary: Mapped[str | None] = mapped_column(Text)
     page_refs: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict)  # field -> page number
+    # Phase 3 AI extraction: warranty, payment terms, delivery period, doc fee, location, sources {field: {document_id, document, page}},
+    # unconfirmed [fields whose amount was not found on the cited page]
+    clauses: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict, server_default="{}")
     confidence: Mapped[float | None] = mapped_column(Float)
     model: Mapped[str | None] = mapped_column(String(80))
     verified_by_user_id: Mapped[uuid.UUID | None] = _uuid_fk(
@@ -282,6 +285,22 @@ class ExtractedFields(CommonMixin, Base):
     verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     tender: Mapped[Tender] = relationship(back_populates="extracted")
+
+
+class AiCall(CommonMixin, Base):
+    """One paid AI request: what it cost and whether it worked (monthly budget = sum of cost_inr this month)."""
+
+    __tablename__ = "ai_call"
+
+    tender_id: Mapped[uuid.UUID | None] = _uuid_fk("tender.id", ondelete="SET NULL", nullable=True)
+    user_id: Mapped[uuid.UUID | None] = _uuid_fk("user_account.id", ondelete="SET NULL", nullable=True, index=False)
+    purpose: Mapped[str] = mapped_column(String(40), default="extract")
+    model: Mapped[str] = mapped_column(String(80))
+    tokens_in: Mapped[int] = mapped_column(Integer, default=0)
+    tokens_out: Mapped[int] = mapped_column(Integer, default=0)
+    cost_inr: Mapped[float] = mapped_column(Float, default=0.0)
+    ok: Mapped[bool] = mapped_column(Boolean, default=True)
+    error: Mapped[str | None] = mapped_column(String(300))
 
 
 # ---------------------------------------------------------------- competitors & results

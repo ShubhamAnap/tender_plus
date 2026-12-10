@@ -163,18 +163,26 @@ export function EligibilityTab({ t }: { t: TenderDetail }) {
   });
   const extract = useMutation({
     mutationFn: () => api.post(`/tenders/${t.id}/extract`),
-    onSuccess: () => invalidate(qc, t.id),
-    onError: (e) => toast.error(errMsg(e)),
+    onSuccess: () => {
+      toast.success("Key terms read from the documents", { description: "Check them against the PDF, then press Verify." });
+      invalidate(qc, t.id);
+    },
+    onError: (e) => toast.error("AI extraction failed", { description: errMsg(e), duration: 10000 }),
   });
+  const hasText = t.documents.some((d) => d.text_status === "done");
 
   if (!x)
     return (
       <EmptyState
         icon={<Sparkles className="size-6" />}
         title="No eligibility data yet"
-        description="AI extraction reads the tender PDFs and fills EMD, turnover, experience, OEM and Make-in-India clauses with page references."
+        description={
+          hasText
+            ? "AI reads the tender documents and fills EMD, turnover, experience, OEM, Make-in-India, warranty and payment terms — each with the page it came from."
+            : "No document text yet. Upload the tender PDF in the Documents tab; once it is read, AI can fill EMD, turnover, experience and other terms with page references."
+        }
         action={
-          <Button variant="primary" onClick={() => extract.mutate()} loading={extract.isPending} disabled={!canEdit}>
+          <Button variant="primary" onClick={() => extract.mutate()} loading={extract.isPending} disabled={!canEdit || !hasText}>
             <Sparkles /> Extract with AI
           </Button>
         }
@@ -184,26 +192,54 @@ export function EligibilityTab({ t }: { t: TenderDetail }) {
   const latestTurnover = company.data?.value.turnover_per_year?.at(-1)?.amount ?? null;
   type Verdict = "meet" | "fail" | "unknown";
   const verdict = (ok: boolean | null): Verdict => (ok === null ? "unknown" : ok ? "meet" : "fail");
-  const rows: { label: string; value: React.ReactNode; page?: number; verdict?: Verdict }[] = [
-    { label: "EMD", value: <span className="num">{inr(x.emd)}</span>, page: x.page_refs.emd as number },
-    { label: "Tender value", value: <span className="num">{inr(x.tender_value)}</span>, page: x.page_refs.tender_value as number },
+  const clauses = (x.clauses ?? {}) as {
+    warranty?: string;
+    payment_terms?: string;
+    delivery_period?: string;
+    doc_fee?: string;
+    location?: string;
+    unconfirmed?: string[];
+    sources?: Record<string, { document: string; page: number }>;
+  };
+  const unconfirmed = new Set(clauses.unconfirmed ?? []);
+  const kd = (x.key_dates ?? {}) as Record<string, string | undefined>;
+  const isAi = (x.model ?? "").includes("openai:");
+  const rows: { key?: string; label: string; value: React.ReactNode; page?: number; verdict?: Verdict }[] = [
+    { key: "emd", label: "EMD", value: <span className="num">{inr(x.emd)}</span>, page: x.page_refs.emd as number },
+    { key: "tender_value", label: "Tender value", value: <span className="num">{inr(x.tender_value)}</span>, page: x.page_refs.tender_value as number },
     {
+      key: "turnover_req",
       label: "Average annual turnover required",
       value: <span className="num">{inr(x.turnover_req)}</span>,
       page: x.page_refs.turnover_req as number,
       verdict: x.turnover_req === null ? undefined : verdict(latestTurnover === null ? null : latestTurnover >= x.turnover_req),
     },
-    { label: "Past experience", value: x.experience_req ?? "—", page: x.page_refs.experience_req as number },
-    { label: "OEM / authorisation required", value: x.oem_required === null ? "—" : x.oem_required ? "Yes" : "No", page: x.page_refs.oem_required as number },
+    { key: "experience_req", label: "Past experience", value: x.experience_req ?? "—", page: x.page_refs.experience_req as number },
+    { key: "oem_required", label: "OEM / authorisation required", value: x.oem_required === null ? "—" : x.oem_required ? "Yes" : "No", page: x.page_refs.oem_required as number },
     {
+      key: "msme_exemption",
       label: "MSME exemption",
       value: x.msme_exemption === null ? "—" : x.msme_exemption ? "Available" : "Not available",
       page: x.page_refs.msme_exemption as number,
       verdict: x.msme_exemption ? verdict(company.data?.value.msme_registered ?? null) : undefined,
     },
-    { label: "Make in India clause", value: x.make_in_india_clause === null ? "—" : x.make_in_india_clause ? "Yes" : "No", page: x.page_refs.make_in_india_clause as number },
-    { label: "Bid validity", value: x.bid_validity_days ? `${x.bid_validity_days} days` : "—", page: x.page_refs.bid_validity_days as number },
-    { label: "Performance security", value: x.performance_security_pct !== null ? `${x.performance_security_pct}%` : "—", page: x.page_refs.performance_security_pct as number },
+    { key: "make_in_india_clause", label: "Make in India clause", value: x.make_in_india_clause === null ? "—" : x.make_in_india_clause ? "Yes" : "No", page: x.page_refs.make_in_india_clause as number },
+    { key: "bid_validity_days", label: "Bid validity", value: x.bid_validity_days ? `${x.bid_validity_days} days` : "—", page: x.page_refs.bid_validity_days as number },
+    { key: "performance_security_pct", label: "Performance security", value: x.performance_security_pct !== null ? `${x.performance_security_pct}%` : "—", page: x.page_refs.performance_security_pct as number },
+    ...(
+      [
+        ["doc_fee", "Tender / document fee", clauses.doc_fee ? <span className="num">{inr(Number(clauses.doc_fee))}</span> : null],
+        ["warranty", "Warranty", clauses.warranty],
+        ["payment_terms", "Payment terms", clauses.payment_terms],
+        ["delivery_period", "Delivery / completion period", clauses.delivery_period],
+        ["location", "Place of delivery / work", clauses.location],
+        ["bid_end_at", "Bid submission deadline (document)", kd.bid_end_at ? dateTime(kd.bid_end_at) : null],
+        ["bid_open_at", "Bid opening (document)", kd.bid_open_at ? dateTime(kd.bid_open_at) : null],
+        ["prebid_at", "Pre-bid meeting", kd.prebid_at ? dateTime(kd.prebid_at) : null],
+      ] as [string, string, React.ReactNode][]
+    )
+      .filter(([, , v]) => v)
+      .map(([key, label, value]) => ({ key, label, value, page: x.page_refs[key] as number | undefined })),
   ];
   const VERDICT = {
     meet: { icon: CheckCircle2, cls: "text-success-text", text: "You meet this" },
@@ -226,13 +262,23 @@ export function EligibilityTab({ t }: { t: TenderDetail }) {
             )}
           </CardTitle>
           <p className="mt-1 text-xs text-muted-foreground">
-            {x.model === "gem-bid-document"
-              ? "Read from the GeM bid document · always check against the PDF."
-              : `Source: ${x.model ?? "demo"} · confidence ${x.confidence !== null ? `${Math.round(x.confidence * 100)}%` : "—"} · always check against the PDF.`}
+            {isAi
+              ? `Read by AI (${(x.model ?? "").split("openai:")[1]})${(x.model ?? "").startsWith("gem-") ? " + GeM bid document" : ""} · confidence ${x.confidence !== null ? `${Math.round(x.confidence * 100)}%` : "—"} · always check against the PDF.`
+              : x.model === "gem-bid-document"
+                ? "Read from the GeM bid document · always check against the PDF."
+                : `Source: ${x.model ?? "demo"} · confidence ${x.confidence !== null ? `${Math.round(x.confidence * 100)}%` : "—"} · always check against the PDF.`}
           </p>
+          {unconfirmed.size > 0 && (
+            <p className="mt-1 text-xs text-warning-text">Amounts marked “check” were not found on the page the AI cited — confirm them in the PDF.</p>
+          )}
         </div>
         {canEdit && (
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
+            {!x.verified_at && !edit && hasText && (
+              <Button variant="ghost" onClick={() => extract.mutate()} loading={extract.isPending}>
+                <Sparkles /> {isAi ? "Read again with AI" : "Fill gaps with AI"}
+              </Button>
+            )}
             <Button variant="secondary" onClick={() => setEdit(!edit)}>
               {edit ? "Cancel" : "Edit"}
             </Button>
@@ -280,8 +326,29 @@ export function EligibilityTab({ t }: { t: TenderDetail }) {
                       <th scope="row" className="w-1/3 py-2.5 pr-4 text-left font-normal text-muted-foreground">
                         {r.label}
                       </th>
-                      <td className="py-2.5 font-medium">{r.value}</td>
-                      <td className="w-14 py-2.5 text-right text-xs text-muted-foreground">{r.page ? `p. ${r.page}` : ""}</td>
+                      <td className="py-2.5 font-medium">
+                        {r.value}
+                        {r.key && unconfirmed.has(r.key) && (
+                          <Badge tone="warning" className="ml-2">
+                            check
+                          </Badge>
+                        )}
+                      </td>
+                      <td className="w-14 py-2.5 text-right text-xs text-muted-foreground">
+                        {r.page ? (
+                          r.key && clauses.sources?.[r.key] ? (
+                            <Tooltip content={`${clauses.sources[r.key].document}, page ${r.page}`}>
+                              <span tabIndex={0} className="cursor-help underline decoration-dotted underline-offset-2">
+                                p. {r.page}
+                              </span>
+                            </Tooltip>
+                          ) : (
+                            `p. ${r.page}`
+                          )
+                        ) : (
+                          ""
+                        )}
+                      </td>
                       <td className="w-8 py-2.5 text-right">
                         {v && (
                           <Tooltip content={v.text}>

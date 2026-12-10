@@ -37,7 +37,16 @@ def get_setting(key: str, user: CurrentUser, db: DB) -> SettingOut:
     value = store.get_public(db, user.org_id, key)
     if key == "integrations":
         value.update(_mail_status(value))
+        value.update(_ai_status(db, user.org_id))
     return SettingOut(key=key, value=value)
+
+
+def _ai_status(db: Any, org_id: Any) -> dict[str, Any]:
+    """Read-only: AI spend this month (shown next to the budget)."""
+    from app.services import ai_extract
+
+    spent, calls = ai_extract.spent_this_month(db, org_id)
+    return {"ai_spent_month_inr": round(spent, 2), "ai_calls_month": calls}
 
 
 def _mail_status(value: dict[str, Any]) -> dict[str, Any]:
@@ -66,10 +75,11 @@ def patch_setting(key: str, body: dict[str, Any], user: CurrentUser, db: DB, req
         if products is not None and (not isinstance(products, list) or any(not isinstance(p, dict) or not p.get("term") for p in products)):
             raise ApiError(422, "Each product needs a term", "validation_error")
     if key == "integrations":
-        body = {k: v for k, v in body.items() if k not in ("google_refresh_token", "google_email")}  # set only by Connect Gmail
+        body = {k: v for k, v in body.items() if k not in ("google_refresh_token", "google_email", "ai_spent_month_inr", "ai_calls_month")}
     value = store.update(db, user.org_id, key, body)
     if key == "integrations":
         value.update(_mail_status(value))
+        value.update(_ai_status(db, user.org_id))
     safe = sorted(body) if key == "integrations" else body
     audit(db, user, "settings.update", "setting", key, {"fields": safe} if key == "integrations" else {"changed": sorted(body)}, request)
     db.commit()

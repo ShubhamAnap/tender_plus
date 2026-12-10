@@ -121,6 +121,7 @@ class ExtractedOut(ORM):
     key_dates: dict[str, Any]
     eligibility_summary: str | None
     page_refs: dict[str, Any]
+    clauses: dict[str, Any] = Field(default_factory=dict)
     confidence: float | None
     model: str | None
     verified_by_user_id: uuid.UUID | None

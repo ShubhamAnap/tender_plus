@@ -37,6 +37,12 @@ DEFAULTS: dict[str, dict[str, Any]] = {
         "mail_from": "",
         "anthropic_api_key": "",
         "openai_api_key": "",  # AI extraction provider chosen for go-live (Phase 2)
+        "openai_model": "gpt-4.1-mini",  # any chat model with JSON-schema output; prices below if not in the built-in table
+        "ai_monthly_budget_inr": 1000,  # AI stops for the month once this is spent (0 = AI off)
+        "ai_auto_extract": True,  # read relevant open tenders automatically once their documents are read
+        "ai_price_in_usd_per_m": None,  # override: USD per 1M input tokens
+        "ai_price_out_usd_per_m": None,  # override: USD per 1M output tokens
+        "usd_inr": 88,
         "apify_token": "",
         "apify_gem_actor": "",  # e.g. "username/gem-bids-scraper"
         "apify_gem_mode": "off",  # off | fallback (when our own GeM fetch fails) | only

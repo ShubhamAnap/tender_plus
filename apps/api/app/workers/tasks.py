@@ -132,3 +132,12 @@ def read_pending_documents() -> dict[str, int]:
 
     with SessionLocal() as db:
         return documents.process_pending(db)
+
+
+@celery_app.task(name="ai.extract_pending", soft_time_limit=1800, time_limit=1900)
+def ai_extract_pending() -> dict[str, int]:
+    """Beat: AI key terms for relevant open tenders whose documents have been read (only with a key + budget)."""
+    from app.services import ai_extract
+
+    with SessionLocal() as db:
+        return ai_extract.extract_pending(db)

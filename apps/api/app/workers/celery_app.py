@@ -29,6 +29,8 @@ celery_app.conf.update(
         # Agency websites (JREDA, SECI, UPNEDA, custom sources): one list page each, twice a day.
         # Tender documents: download direct PDF links and read text (OCR for scans) — every 20 minutes, 30 at a time.
         "documents-pending": {"task": "documents.pending", "schedule": crontab(minute="5,25,45")},
+        # AI key terms (OpenAI) for relevant open tenders with read documents; needs a key, respects the monthly budget.
+        "ai-extract": {"task": "ai.extract_pending", "schedule": crontab(minute="15,45")},
         "crawl-agencies": {"task": "crawl.scheduled", "schedule": crontab(minute=10, hour="9,17"), "args": ("html_list",)},
     },
 )

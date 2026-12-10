@@ -52,7 +52,7 @@ from app.schemas.tenders import (
     TrackIn,
     TrackingOut,
 )
-from app.services import documents
+from app.services import ai_extract, documents
 from app.services.export import Column, build_workbook, xlsx_filename
 from app.services.filters import facet_counts, items_for_ids, list_statement, search_tenders, tender_conditions
 from app.services.pdf import make_pdf
@@ -314,15 +314,17 @@ def track(tender_id: uuid.UUID, body: TrackIn, user: Editor, db: DB, request: Re
 
 
 @router.post("/{tender_id}/extract", response_model=ExtractedOut)
-def extract(tender_id: uuid.UUID, user: Editor, db: DB) -> ExtractedFields:
-    _get_tender(db, tender_id, user.org_id)
-    if not get_settings().anthropic_api_key:
-        raise ApiError(
-            503,
-            "AI extraction is not configured yet. Add a Claude API key in Settings → Integrations (Phase 3).",
-            "ai_not_configured",
-        )
-    raise ApiError(501, "AI extraction pipeline arrives in Phase 3", "not_implemented")
+def extract(tender_id: uuid.UUID, user: Editor, db: DB, request: Request, force: bool = False) -> ExtractedFields:
+    """Read the key terms from this tender's document text with AI (OpenAI). `force` re-reads a verified one."""
+    t = _get_tender(db, tender_id, user.org_id)
+    try:
+        ef = ai_extract.extract_tender(db, t, user_id=user.id, force=force)
+    except ai_extract.AiError as exc:
+        raise ApiError(exc.status, str(exc), exc.code) from exc
+    audit(db, user, "extracted.ai", "tender", t.id, {"model": ef.model, "confidence": ef.confidence}, request)
+    db.commit()
+    db.refresh(ef)
+    return ef
 
 
 @router.patch("/{tender_id}/extracted", response_model=ExtractedOut)

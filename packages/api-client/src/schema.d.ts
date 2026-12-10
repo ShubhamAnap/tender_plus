@@ -270,7 +270,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Extract */
+        /**
+         * Extract
+         * @description Read the key terms from this tender's document text with AI (OpenAI). `force` re-reads a verified one.
+         */
         post: operations["extract_tenders__tender_id__extract_post"];
         delete?: never;
         options?: never;
@@ -2047,6 +2050,10 @@ export interface components {
             eligibility_summary: string | null;
             /** Page Refs */
             page_refs: {
+                [key: string]: unknown;
+            };
+            /** Clauses */
+            clauses?: {
                 [key: string]: unknown;
             };
             /** Confidence */
@@ -4674,7 +4681,9 @@ export interface operations {
     };
     extract_tenders__tender_id__extract_post: {
         parameters: {
-            query?: never;
+            query?: {
+                force?: boolean;
+            };
             header?: never;
             path: {
                 tender_id: string;
